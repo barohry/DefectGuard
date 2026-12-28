@@ -8,14 +8,18 @@ const db=Object.fromEntries(['edition','measurements','observations','examples']
 db.measure=db.measurements;db.obs=db.observations;
 const rank=getRanks(db.edition,Date.parse('2026-12-28'));
 const keys=Object.keys(db.measure.tools).filter(k=>k!=='original');
-const expected=['photopea-2','darktable-2','rawtherapee-2'];
+const expected=['캔바-canva','darktable-2','rawtherapee-2'];
 const choose=s=>decide(rank,db.measure,{...initial,...s});
 assert.deepEqual([3,5,10].map(scope=>choose({scope}).winner),expected);
-assert.equal(choose({goal:'rmse'}).winner,expected[0]);
+assert.equal(choose({goal:'rmse'}).winner,'photopea-2');
 assert.equal(choose({goal:'boundary_mae'}).winner,expected[2]);
-assert.deepEqual(paired(db.obs,'PNG',expected[0],expected[2]),{wins:78,ties:7,losses:6,recovered:[1,114],lost:[]});
+assert.deepEqual(paired(db.obs,'PNG','photopea-2',expected[2]),{wins:78,ties:7,losses:6,recovered:[1,114],lost:[]});
+assert.equal(keys.length,5);
+assert.deepEqual(db.measure.tools['캔바-canva'].PNG.miss_ids,db.measure.tools['photopea-2'].PNG.miss_ids);
+assert.equal(choose({scope:3,excluded:['캔바-canva']}).winner,'photopea-2');
+assert.ok(render(rank,db,{...initial,scope:3}).includes('같은 6장'));
 let tested=0;
-for(const input of ['small','original'])for(const codec of ['PNG','JPEG-30'])for(const goal of Object.keys(metrics))for(const scope of [3,5,10])for(let i=0;i<16;i++){
+for(const input of ['small','original'])for(const codec of ['PNG','JPEG-30'])for(const goal of Object.keys(metrics))for(const scope of [3,5,10])for(let i=0;i<(1<<keys.length);i++){
  const excluded=keys.filter((k,j)=>i&(1<<j));
  const state={...initial,input,codec,scope,goal,excluded};
  const allowed=rank.rows.slice(0,scope).filter(r=>!excluded.includes(r.slug)&&db.measure.tools[r.slug]?.[codec].demo_pass);

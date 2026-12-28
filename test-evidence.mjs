@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 const read = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = read('measurements.json'), obs = read('observations.json'), examples = read('examples.json');
-const methods = ['photopea-2','gimp-2','darktable-2','rawtherapee-2','original'];
+const methods = ['photopea-2','gimp-2','darktable-2','rawtherapee-2','original','캔바-canva'];
 const codecs = ['PNG','JPEG-30'];
 const fields = ['recall','iou'];
 const methodsEqual = o => assert.deepEqual(Object.keys(o).sort(), [...methods].sort());
@@ -111,7 +111,7 @@ for (const codec of codecs) {
             else assert.equal(Object.hasOwn(summary,key),false);
         }
     }
-    assert.equal(Object.keys(evidence.paired[codec]).length,20);
+    assert.equal(Object.keys(evidence.paired[codec]).length,30);
     for (const a of methods) for (const b of methods) {
         if (a===b) continue;
         const entry=evidence.paired[codec][a+'|'+b];
@@ -186,5 +186,5 @@ for (const [number,example] of Object.entries(examples)) {
         }
     }
 }
-assert.deepEqual([checked,pairs,masks],[1250,40,50]);
-console.log('PASS 1250 observations, 10 gates, 40 ordered pairs with 80 bootstrap intervals, 5 background hashes and 50 mask re-scores. Brightness range checks only. No model inference.');
+assert.deepEqual([checked,pairs,masks],[1500,60,60]);
+console.log('PASS 1500 observations, 12 gates, 60 ordered pairs with 120 bootstrap intervals, 5 background hashes and 60 mask re-scores. Brightness range checks only. No model inference.');

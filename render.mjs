@@ -7,7 +7,7 @@ function caption(n,obs,codec,L,R){
  const a=obs[codec][L][n-1][0],b=obs[codec][R][n-1][0];
  return pad(n)+' · '+(a==null?'빈 주석':a<.5&&b<.5?'둘 다 50% 미만':(a<.5)!==(b<.5)?'누락 판정이 갈림':a===b?'같은 재현율':a>b?'왼쪽이 더 높음':'오른쪽이 더 높음');
 }
-const methodName={'photopea-2':'바이큐빅 요청','rawtherapee-2':'Lanczos','gimp-2':'NoHalo','darktable-2':'고품질 확대'};
+const methodName={'캔바-canva':'PDF 가져오기 · 요소 복사','photopea-2':'바이큐빅 요청','rawtherapee-2':'Lanczos','gimp-2':'NoHalo','darktable-2':'고품질 확대'};
 function tab(key,value,text,active,disabled=false){
  return '<button type="button" data-k="'+key+'" data-v="'+value+'" aria-pressed="'+(active===value)+'"'+(disabled?' disabled':'')+'>'+esc(text)+'</button>';
 }
@@ -27,7 +27,7 @@ export function render(rank,db,state,mode='offline'){
  const jpeg=codec==='JPEG-30',keep=input==='original',key=winner?rec[codec]:null;
  const markNow=mark(rank);
  const lead=rank.rows[0];
- const counted=checks.length;
+ const counted=checks.length,total=Object.keys(tools).filter(k=>k!=='original').length;
  const subtitle=goal==='recall'?'평균 재현율이 높은 순':goal==='rmse'?'전체 밝기 오차가 작은 순':'주석 경계의 밝기 오차가 작은 순';
  const topMessage=jpeg?'JPEG 품질 30으로 재압축한 조건을 검사합니다.':keep?'원본의 픽셀을 그대로 보존하는 조건을 우선합니다.':subtitle+'으로 통과 후보를 고릅니다.';
  const range=rank.rows.slice(0,Math.min(10,rank.ranked));
@@ -38,11 +38,15 @@ export function render(rank,db,state,mode='offline'){
   const diff=base?key.recall-base.item.recall:null;
   const goalInfo=goal==='recall'?'결함 주석 91장에서 평균 재현율 <b>'+pct(key.recall)+'</b>':goal==='rmse'?'원본 대비 전체 밝기 오차 <b>'+key.rmse.toFixed(3)+'</b>': '주석 경계의 밝기 오차 <b>'+key.boundary_mae.toFixed(3)+'</b>';
   finding='<span class="config">일반 편집 '+rankText(row)+'　/　'+methodName[winner]+' · 120 → 480px</span>'+goalInfo+'. '+(base&&winner!==base.slug&&goal==='recall'?'일반 사진 편집 1위 '+esc(lead.name)+' 대비 <b>'+pp(diff)+'</b>. ':'')+'재현율 50% 미만 '+key.misses+'/91장, 빈 주석 오경보 '+key.empty_false_alarm+'/34장.';
+  if(winner==='캔바-canva'&&base?.slug==='photopea-2'&&goal==='recall'){
+   const pair=measure.paired.PNG[winner+'|'+base.slug];
+   if(!pair.lost.length&&!pair.recovered.length)finding+=' 두 도구가 놓친 영상은 같은 '+key.misses+'장입니다. Canva는 공개 자료로만 시험하세요.';
+  }
  }else if(reason==='keep'){
   headline='원본 크기 유지 · PNG';finding='원본 기준 재현율 <b>'+pct(key.recall)+'</b>. 91장 중 '+key.misses+'장만 50% 미만이었습니다. 크기를 줄였다 키우는 과정은 생략하세요.';
  }else if(jpeg){
   headline='JPEG-30 추천 보류';const alarms=Object.entries(tools).filter(([k])=>k!=='original').map(([,t])=>t[codec].empty_false_alarm);
-  finding=keep?'원본을 JPEG 품질 30으로 재압축하면 빈 주석 34장 중 <b>'+tools.original[codec].empty_false_alarm+'장</b>에서 오경보가 발생했습니다. 원본은 그대로 두세요.':'도구 네 개 모두 기준 미달입니다. PNG를 같은 인코더로 재압축했을 때 빈 주석 34장 중 <b>'+Math.min(...alarms)+'~'+Math.max(...alarms)+'장</b>에서 오경보가 발생했습니다.';
+  finding=keep?'원본을 JPEG 품질 30으로 재압축하면 빈 주석 34장 중 <b>'+tools.original[codec].empty_false_alarm+'장</b>에서 오경보가 발생했습니다. 원본은 그대로 두세요.':'실측 도구 '+total+'개 모두 기준 미달입니다. PNG를 같은 인코더로 재압축했을 때 빈 주석 34장 중 <b>'+Math.min(...alarms)+'~'+Math.max(...alarms)+'장</b>에서 오경보가 발생했습니다.';
  }else{headline='현재 조건에 맞는 도구 없음';finding='선택 범위 안에서 실측 기준을 충족한 사용 가능 도구가 없습니다. 확인하지 않은 도구의 성능은 추정하지 않습니다.'}
  const scopeControl=n=>{
   const tag=tab('scope',n,'상위 '+n+'개',scope);
@@ -58,7 +62,7 @@ export function render(rank,db,state,mode='offline'){
  const stats=out.candidates.reduce((a,r)=>a+r.mentions_4w,0),covered=out.measured.reduce((a,r)=>a+r.mentions_4w,0);
  const tooFew=state.scope<10&&input==='small'&&!jpeg;
  const all=tooFew?decide(rank,measure,{...state,scope:10}):null;
- const extra=all?.winner&&all.winner!==winner?'<button class="link" data-k="scope" data-v="10">10위까지 넓히면 '+esc(all.title)+' →</button>':'';
+ const extra=all?.winner&&all.winner!==winner?'<button class="link" data-k="scope" data-v="10">10위까지 넓히면 '+esc(all.title)+'</button>':'';
  const checklist='<ol>'+out.recipe.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
  const benefit=keep?'원본 대조군':out.allowed.length+'개 통과 · '+counted+'개 실측';
  const resultLabel=reason==='match'?'선택 범위 내 실측 추천':reason==='keep'?'원본 보존 우선':'조건 변경 필요';
@@ -69,8 +73,8 @@ export function render(rank,db,state,mode='offline'){
  const focusSelect='<select id="focus" aria-label="확인할 AI 추천 도구">'+opt('auto','이번 순위 1위와 비교',state.focus)+rank.rows.map(x=>opt(x.slug,rankText(x)+'　'+x.name,state.focus)).join('')+'</select>';
  const title=state.focus==='auto'?'AI 1위, SEM에서도 1위일까?':esc(chosen.name)+'로 SEM을 확대해도 될까요?';
  const mast='<section class="intro"><div><p class="kicker">SEM &nbsp; / &nbsp; 전처리 선택기</p><h1>'+title+'</h1><p>주사전자현미경 사진을 저장하기 전, 일반 사진 편집 추천과 실제 결함 검출 결과를 비교하세요.</p></div><div class="by">'+markNow+'<br>무료 사진 편집 질문 한 건 · '+(rank.rank_source==='calculated'?'API 이력 기반 상위 10개':'질문 종합 순위')+'</div></section>';
- const form='<div class="form">'+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+(4-excluded.length)+'/4 선택</summary><div class="tools">'+avail+'</div></details></div>';
- const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">'+finding+'</p>'+caution+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':reason==='none'?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기 ↓</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
+ const form='<div class="form">'+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+(total-excluded.length)+'/'+total+' 선택</summary><div class="tools">'+avail+'</div></details></div>';
+ const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">'+finding+'</p>'+caution+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':reason==='none'?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
  let pair='';
  if(L&&R){
   const counts=paired(obs,codec,L,R),e=measure.paired[codec][R+'|'+L].recall;
@@ -104,6 +108,6 @@ export function render(rank,db,state,mode='offline'){
  const trial='<a class="trial" download="Carinthia-S_'+pad(state.sample)+'_'+(keep?'480':'120')+'.png" href="data:image/png;base64,'+(keep?sampleFile.background:sampleFile.input)+'">실험용 '+(keep?'480':'120')+'px 입력 '+pad(state.sample)+'번 받기 ↓</a>';
  const preset=winner==='rawtherapee-2'?'<p class="fine">RawTherapee 5.13 크기 조절 프로필입니다. 별도 복사본에 적용하고 8비트 PNG로 내보내세요.</p><button class="profile" data-act="profile">실험 설정 파일 열기 · resize.pp3</button>':'';
  const bottom='<section id="steps"><div><p class="kicker">실험 작업표　/　'+codec+'</p><h2>'+esc(out.title)+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">작업표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
- '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 네 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
+ '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 '+total+'개 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
  return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+pair+table+bottom;
 }

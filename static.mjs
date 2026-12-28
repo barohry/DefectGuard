@@ -20,7 +20,7 @@ const paths=pages.map(p=>new URL(p.replace(/index\.html$/,''),root).href);
 function put(path,data){
  const p=join(folder,path);mkdirSync(dirname(p),{recursive:true});writeFileSync(p,data,{flag:'wx'});
 }
-for(const path of [...pages,'app-v130.css','app-v130.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
+for(const path of [...pages,'app-v140.css','app-v140.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
  const bytes=readFileSync(join(source,path));
  if(path.endsWith('.png')){put(path,bytes);continue}
  const html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)

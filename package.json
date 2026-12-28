@@ -1,7 +1,7 @@
 {
   "name": "defectguard-sem-picker",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "scripts": {
     "build": "node build.mjs",
     "test": "node build.mjs --check && node test-picker.mjs && node test-ranks.mjs && node test-worker.mjs && node test-evidence.mjs && node test-diagnosis.mjs",

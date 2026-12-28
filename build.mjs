@@ -24,7 +24,7 @@ const modules=['engine','ranks','render','diagnosis','app'].map(name=>read(name+
 const js='(()=>{"use strict";\n'+modules+'\nstart('+JSON.stringify(db).replaceAll('<','\\u003c')+',document.body.dataset.mode,document.body.dataset.focus);})();';
 new Function(js);
 const css=read('app.css')+'\n'+read('diagnosis.css');
-const assetVersion='v130';
+const assetVersion='v140';
 const url='https://defectguard.invalid/';
 const title='DefectGuard · AI 사진 편집 추천과 실제 SEM 결함 검출 비교';
 const icon='<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 14V3h11m14 0h11v11M2 26v11h11m14 0h11V26M3 22l9-1 5-9 4 16 5-10 4 3h7"/></svg>';
@@ -40,7 +40,7 @@ function page(mode,tool=null,i=0){
  const status='API 저장본 · '+rank.week+' 측정 주';
  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f8f3"><title>'+t+'</title><meta name="description" content="'+desc+'"><meta property="og:type" content="website"><meta property="og:title" content="'+t+'"><meta property="og:description" content="'+desc+'">'+meta+'</head><body data-mode="'+mode+'" data-focus="'+own+'">'+
  '<header><button id="home" title="처음 조건으로 돌아가기">'+icon+'DefectGuard</button><nav><a href="#pair">사례 비교</a><a href="#order">실측 근거</a><button id="saved">조건 불러오기</button><span id="status" role="status">'+status+'</span><button id="reload" hidden>갱신</button></nav></header>'+
- '<noscript>이 문서의 기본 추천과 근거를 읽을 수 있습니다. 조건 변경과 영역 표시는 자바스크립트가 필요합니다.</noscript>'+diagnosisHTML()+'<main id="root">'+content+'</main><footer><p>DefectGuard 1.3 · 연구용 시연　<a href="'+rank.source_url+'">출처 GenRank.com · 일반 사진 편집 질문 · '+rank.week+' 기준판</a>　'+(web?'<a href="/">처음 화면</a>':'인터넷 연결 없이 사용하는 고정 실험판')+'</p><p>공개 SEM 원본 및 정답　Kofler &amp; Hasić (2025) <a href="https://zenodo.org/records/16895427">Carinthia-S</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 축소 후 재확대, 압축 및 검출 영역 시각화</p><p>실험은 같은 125장의 반복 관측입니다. 우측 3열은 채점에서 제외했습니다. 입력 이미지나 개인 파일을 수집하지 않습니다.</p></footer><dialog id="output" aria-labelledby="outtitle"><div class="line"><h2 id="outtitle">작업표</h2><button id="dismiss">닫기</button></div><textarea id="payload" readonly aria-label="저장할 내용"></textarea><p class="fine">파일 저장이 막힌 경우 내용을 복사할 수 있습니다.</p><div class="actions"><a class="cta" id="download" download>파일 저장</a><button id="selectall">전체 선택</button><button id="copypayload">내용 복사</button></div></dialog><div id="spoken" role="status"></div><div id="notice" role="status" hidden></div>'+
+ '<noscript>이 문서의 기본 추천과 근거를 읽을 수 있습니다. 조건 변경과 영역 표시는 자바스크립트가 필요합니다.</noscript>'+diagnosisHTML()+'<main id="root">'+content+'</main><footer><p>DefectGuard 1.4 · 연구용 시연　<a href="'+rank.source_url+'">출처 GenRank.com · 일반 사진 편집 질문 · '+rank.week+' 기준판</a>　'+(web?'<a href="/">처음 화면</a>':'인터넷 연결 없이 사용하는 고정 실험판')+'</p><p>공개 SEM 원본 및 정답　Kofler &amp; Hasić (2025) <a href="https://zenodo.org/records/16895427">Carinthia-S</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 축소 후 재확대, 압축 및 검출 영역 시각화</p><p>실험은 같은 125장의 반복 관측입니다. 우측 3열은 채점에서 제외했습니다. 입력 이미지나 개인 파일을 수집하지 않습니다.</p></footer><dialog id="output" aria-labelledby="outtitle"><div class="line"><h2 id="outtitle">작업표</h2><button id="dismiss">닫기</button></div><textarea id="payload" readonly aria-label="저장할 내용"></textarea><p class="fine">파일 저장이 막힌 경우 내용을 복사할 수 있습니다.</p><div class="actions"><a class="cta" id="download" download>파일 저장</a><button id="selectall">전체 선택</button><button id="copypayload">내용 복사</button></div></dialog><div id="spoken" role="status"></div><div id="notice" role="status" hidden></div>'+
  (web?'<script src="/app-'+assetVersion+'.js" defer></script>':'<script>'+js+'</script>')+'</body></html>';
 }
 write('public/app-'+assetVersion+'.js',js);
@@ -53,5 +53,5 @@ for(const [i,j] of Object.keys(db.examples).entries()) {
  const buf=readFileSync(here('samples/'+j.padStart(3,'0')+'.png'));
  assert.equal(sha(buf),db.examples[j].sha256);write('public/sample-'+i+'.png',buf);
 }
-write('DefectGuard_Picker_v130.html',page('offline'));
+write('DefectGuard_Picker_v140.html',page('offline'));
 console.log('Built',assetVersion,'standalone + 11 static pages',decide(rank,db.measure,initial).title,paired(db.obs,'PNG','photopea-2','rawtherapee-2'));

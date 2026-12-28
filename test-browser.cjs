@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const read=(n)=>fs.readFileSync(path.join(__dirname,n),'utf8');
-const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v130.html')).href;
+const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v140.html')).href;
 async function test(b){
  const errors=[];
  const page=async w=>{const p=await b.newPage({acceptDownloads:true,viewport:{width:w,height:864}});p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(4000);return p};
@@ -25,7 +25,7 @@ async function test(b){
   const pixels=()=>p.locator('#pair canvas').first().evaluate(el=>el.getContext('2d').getImageData(0,0,480,480).data.some(v=>v));
   assert.ok(await pixels());await p.locator('[data-act=mask]').click();assert.ok(!await pixels());
   await p.selectOption('#sample','114');await p.locator('[data-act=mask]').click();assert.ok(await pixels());
-  await click('scope',3);assert.match(await found(),/Photopea/);
+  await click('scope',3);assert.match(await found(),/Canva/);assert.match(await p.locator('.finding').innerText(),/같은 6장/);
   await click('scope',5);assert.match(await found(),/Darktable/);
   await click('scope',10);await click('goal','rmse');assert.match(await found(),/Photopea/);
   await click('goal','boundary_mae');assert.match(await found(),/RawTherapee/);
@@ -33,9 +33,9 @@ async function test(b){
   await click('codec','JPEG-30');assert.match(await found(),/보류/);assert.match(await p.locator('.finding').innerText(),/19장/);
   await click('input','small');await check();assert.match(await p.locator('.finding').innerText(),/17~22장/);
   await p.locator('.verdict button.cta').click();
-  await p.selectOption('#focus','캔바-canva');assert.match(await p.locator('.inspect').innerText(),/미검증/);
+  await p.selectOption('#focus','캔바-canva');assert.match(await p.locator('.inspect').innerText(),/집계 기준 통과/);
   await p.locator('#toolbox > summary').click();
-  for(const k of ['rawtherapee-2','darktable-2','photopea-2'])await p.locator('[data-tool="'+k+'"]').uncheck();
+  for(const k of ['rawtherapee-2','darktable-2','photopea-2','캔바-canva'])await p.locator('[data-tool="'+k+'"]').uncheck();
   assert.match(await found(),/도구 없음/);
   await p.locator('[data-act=reset]').click();await check();
   if(width===390||width===1440){
@@ -45,13 +45,13 @@ async function test(b){
    assert.ok(Buffer.from(profile[1]).equals(fs.readFileSync(path.join(__dirname,'resize.pp3'))));
    await p.click('#dismiss');
    await click('scope',3);await p.locator('[data-act=save]').click();await click('scope',10);
-   await p.locator('#saved').click();assert.match(await found(),/Photopea/);
+   await p.locator('#saved').click();assert.match(await found(),/Canva/);
    for(const [sel,type] of [['.verdict [data-act=txt]','txt'],['[data-act=csv]','csv'],['.trial','png']]){
     if(type!=='png'){
      await p.locator(sel).click();
      assert.ok(await p.locator('#output').isVisible());
      const v=await p.inputValue('#payload');
-     assert.ok(type==='txt'?v.includes('Photopea'):v.trim().split('\n').length===126);
+     assert.ok(type==='txt'?v.includes('Canva'):v.trim().split('\n').length===126);
      await p.click('#selectall');
      assert.equal(await p.locator('#payload').evaluate(e=>e.selectionEnd-e.selectionStart),v.length);
     }
@@ -67,7 +67,7 @@ async function test(b){
     }
     if(type!=='png')await p.click('#dismiss');
     if(type==='csv')assert.equal(bytes.toString().trim().split('\n').length,126);
-    if(type==='txt')assert.match(bytes.toString(),/Photopea.*|API 이력/);
+    if(type==='txt')assert.match(bytes.toString(),/Canva/);
     if(type==='png')assert.equal(bytes.readUInt32BE(16),120);
    }
   }
@@ -95,7 +95,7 @@ async function test(b){
  await p.waitForFunction(()=>document.getElementById('status').textContent.includes('API 갱신'));
  assert.equal(hits,1);
  await p.locator('.who a[href*="canva/"]').click();await p.waitForFunction(()=>document.getElementById('status').textContent.includes('API 갱신'));
- assert.match(await p.locator('h1').textContent(),/Canva/);assert.match(await p.locator('.inspect').textContent(),/미검증/);
+ assert.match(await p.locator('h1').textContent(),/Canva/);assert.match(await p.locator('.inspect').textContent(),/집계 기준 통과/);
  for(mode of ['fail','empty','stale']){
    await p.locator('#reload').click();await p.waitForFunction(()=>!document.getElementById('reload').disabled);
    assert.match(await p.locator('#status').textContent(),/저장본 사용/);assert.match(await p.locator('.verdict h2').textContent(),/RawTherapee/);
