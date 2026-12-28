@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const read=(n)=>fs.readFileSync(path.join(__dirname,n),'utf8');
-const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v160.html')).href;
+const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v200.html')).href;
 async function test(b){
  const errors=[];
  const page=async w=>{const p=await b.newPage({acceptDownloads:true,viewport:{width:w,height:864}});p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(4000);return p};
@@ -79,8 +79,8 @@ async function test(b){
      assert.ok(fs.readFileSync(await file.path()).equals(bytes));
     }
     if(type!=='png')await p.click('#dismiss');
-    if(type==='csv'){assert.equal(bytes.toString().trim().split('\n').length,126);assert.match(bytes.toString(),/genrank_week,source_url/)}
-    if(type==='txt')assert.match(bytes.toString(),/Canva/);
+    if(type==='csv'){assert.equal(bytes.toString().trim().split('\n').length,126);assert.match(bytes.toString(),/genrank_week,source_url/);assert.match(bytes.toString(),/HOLD/)}
+    if(type==='txt'){assert.match(bytes.toString(),/Canva/);assert.match(bytes.toString().replace(/^\uFEFF/,''),/^추천 보류/)}
     if(type==='png')assert.equal(bytes.readUInt32BE(16),120);
    }
   }

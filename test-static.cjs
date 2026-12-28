@@ -4,12 +4,12 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync,spawnSync}=require('node:child_process');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base='https://fixture.test/DefectGuard/';
-const measurements=['measurements.json','observations.json','examples.json'];
+const measurements=['validation.json','measurements.json','observations.json','examples.json'];
 const edition=require('./edition.json');
 const samples=Object.keys(require('./examples.json')).map(n=>'samples/'+n.padStart(3,'0')+'.png');
 const routes=['',...edition.candidates.filter(c=>c.calculated_rank>=1&&c.calculated_rank<=10).map(c=>'tools/'+encodeURIComponent(c.slug)+'/')];
 function build(dir){
- for(const file of ['build.mjs','static.mjs','engine.mjs','app.mjs','ranks.mjs','render.mjs','diagnosis.mjs',
+ for(const file of ['build.mjs','static.mjs','engine.mjs','reliability.mjs','app.mjs','ranks.mjs','render.mjs','diagnosis.mjs',
                     'app.css','diagnosis.css','edition.json','resize.pp3',...measurements,...samples]){
   const dst=path.join(dir,file);
   fs.mkdirSync(path.dirname(dst),{recursive:true});
@@ -34,10 +34,10 @@ function build(dir){
  reject('edition.json',alter(e=>{e.candidates[0].name=['Bearer','unpublished-fixture'].join(' ')}),'secret pattern');
  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir});
  run('build.mjs');
- assert.ok(fs.existsSync(path.join(dir,'DefectGuard_Picker_v160.html')));
+ assert.ok(fs.existsSync(path.join(dir,'DefectGuard_Picker_v200.html')));
  run('static.mjs',base,'docs');
  const docs=path.join(dir,'docs');
- const bundle=fs.readFileSync(path.join(docs,'app-v160.js'),'utf8');
+ const bundle=fs.readFileSync(path.join(docs,'app-v200.js'),'utf8');
  assert.ok(!/(?:grk_[a-z0-9_-]{8,}|bearer\s+\S+|(?:gh[pousr]_|github_pat_|sk-)[a-z0-9_-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i.test(bundle),'Possible credential in public script');
  assert.ok(bundle.includes(JSON.stringify(edition).replaceAll('<','\\u003c')),'Published edition differs from checked input');
  assert.equal(new Set(routes).size,11);
@@ -48,9 +48,9 @@ function build(dir){
   assert.ok(s.includes('property="og:url" content="'+base+route+'"'));
   assert.ok(xml.includes('<loc>'+base+route+'</loc>'));
   assert.ok(s.includes('data-refresh="off"')&&s.includes('GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음'));
-  assert.ok(s.includes('DefectGuard 1.6.0')&&!s.includes('defectguard.invalid'));
+  assert.ok(s.includes('DefectGuard 2.0.0')&&!s.includes('defectguard.invalid'));
   assert.ok(s.includes('http-equiv="Content-Security-Policy"')&&s.includes("script-src 'self'")&&s.includes('connect-src data: blob:'));
-  for(const ext of ['css','js'])assert.ok(s.includes('/DefectGuard/app-v160.'+ext));
+  for(const ext of ['css','js'])assert.ok(s.includes('/DefectGuard/app-v200.'+ext));
  }
  return docs;
 }
@@ -111,7 +111,7 @@ async function main(){
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
   try{for(const width of [390,1440])await inspect(browser,docs,width)}
   finally{await browser.close()}
-  console.log('Passed 10 rejected mutations, 11 canonical pages, Chromium 390/1440 under /DefectGuard/, static CSP, exports, no API calls');
+  console.log('Passed 11 rejected mutations, 11 canonical pages, Chromium 390/1440 under /DefectGuard/, static CSP, exports, no API calls');
  }finally{
   const actual=fs.realpathSync(dir);
   assert.ok(actual===dir&&path.dirname(actual)===tmp&&path.basename(actual).startsWith('dg-static-'));

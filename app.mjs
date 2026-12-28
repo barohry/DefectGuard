@@ -1,3 +1,4 @@
+import {releaseDecision} from './reliability.mjs';
 import {startDiagnosis} from './diagnosis.mjs';
 import {getRanks} from './ranks.mjs';
 import {initial,options,decide,checklist} from './engine.mjs';
@@ -67,13 +68,15 @@ export function start(db,mode,focus){
   try{await navigator.clipboard.writeText($('payload').value);$('copypayload').textContent='복사 완료'}
   catch{$('selectall').click();$('copypayload').textContent='Ctrl+C로 복사'}
  };
- function txt(){return checklist(rank,db.measure,state,outcome())}
+ function txt(){return checklist(rank,db.measure,state,outcome(),db.validation)}
  function csv(){
   const keys=Object.keys(db.measure.tools);
   const ranked=keys.filter(k=>k!=='original');
   const positions=ranked.map(k=>rank.rows.find(r=>r.slug===k)?.rank??'');
-  const lines=[['case','genrank_week','source_url','rank_source','codec',...ranked.map(k=>k+'_genrank_rank'),...keys.flatMap(k=>[k+'_recall',k+'_iou',k+'_empty_fp'])]];
-  for(let i=0;i<125;i++)lines.push([i+1,rank.week,rank.source_url,rank.rank_source,state.codec,...positions,...keys.flatMap(k=>db.obs[state.codec][k][i])]);
+  const cohorts=state.codec==='PNG'?db.validation.cohorts.slice(2):[];
+  const more=cohorts.flatMap((c,j)=>keys.flatMap(k=>['recall','iou','empty_fp'].map(v=>(j?'refit_':'cross_')+k+'_'+v)));
+  const lines=[['case','genrank_week','source_url','rank_source','codec','base_detector','decision',...ranked.map(k=>k+'_genrank_rank'),...keys.flatMap(k=>[k+'_recall',k+'_iou',k+'_empty_fp']),...more]];
+  for(let i=0;i<125;i++)lines.push([i+1,rank.week,rank.source_url,rank.rank_source,state.codec,"v0.3",releaseDecision(db.validation,outcome()).startsWith("연구용")?"RESEARCH_ONLY":"HOLD",...positions,...keys.flatMap(k=>db.obs[state.codec][k][i]),...cohorts.flatMap(c=>keys.flatMap(k=>c.data[k][i]))]);
   download('text/csv','paired125','csv',lines.map(r=>r.join(',')).join('\r\n'));
  }
  function restore(){

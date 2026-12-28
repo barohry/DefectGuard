@@ -1,4 +1,5 @@
 // Pure recommendation and paired checks. Rank chooses the shortlist, never an accuracy weight.
+import {releaseDecision} from './reliability.mjs';
 export const metrics={recall:'결함 검출',rmse:'전체 밝기',boundary_mae:'경계 밝기'};
 export const initial={localOnly:false,scope:10,goal:'recall',input:'small',codec:'PNG',focus:'auto',excluded:[],sample:1,mask:true};
 export const options={scope:[3,5,10],goal:Object.keys(metrics),input:['small','original'],codec:['PNG','JPEG-30'],sample:[1,3,24,35,114]};
@@ -60,9 +61,9 @@ export function auditChoice(rank,e,state,out){
  const lines=['실측 '+out.measured.length+'/'+out.candidates.length+'개'+(gaps.length?' · 미검증 '+gaps.map(x=>x.name).join(', '):' · 범위 내 모두 실측')];
  if(out.reason==='match'){
   const alt=decide(rank,e,{...state,excluded:[...state.excluded,out.winner]});
-  if(!alt.winner)lines.push('추천 도구를 제외하면 남는 통과 후보가 없습니다.');
+  if(!alt.winner)lines.push('기존 실험 1위를 제외하면 남는 통과 후보가 없습니다.');
   else{
-   lines.push('추천 도구를 제외하면 '+alt.title+' 사용');
+   lines.push('기존 실험 1위를 제외하면 '+alt.title+' 후보');
    if(state.goal==='recall'){
     const [d,lo,hi]=e.paired.PNG[out.winner+'|'+alt.winner].recall;
     lines.push('통과 1·2위 재현율 차이 '+pp(d)+' · 탐색적 대응 95% 구간 '+pp(lo)+' ~ '+pp(hi)+(lo<=0&&hi>=0?' · 우열 불명':''));
@@ -72,15 +73,16 @@ export function auditChoice(rank,e,state,out){
  if(out.winner==='rawtherapee-2')lines.push('RawTherapee PNG 재현율은 기존 보고서의 유사도 필터 강화 조건(dHash 거리 4 초과, 양성 37장)에서 80.48%로 기준 85% 미달입니다. 같은 시험 자료의 부분 분석입니다.');
  return lines;
 }
-export function checklist(rank,e,state,out){
+export function checklist(rank,e,state,out,validation){
+ const release=validation?releaseDecision(validation,out):'추천 보류 · 추가 검증 자료 없음';
  const rows=out.checks.map(r=>[r.rank+'위',r.name,pct(r.item.recall),'누락 '+r.item.misses+'/91','오경보 '+r.item.empty_false_alarm+'/34',
    '상한 '+pct(r.item.empty_fp_upper95),r.item.demo_pass?'집계 통과':'미달',r.excluded?'선택 제외':''].join('   '));
- return ['DefectGuard 1.6.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
+ return [release,'현장 판정 보류 · 아래는 기존 실험의 수치와 재현 절차입니다.','DefectGuard 2.0.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
  '일반 사진 편집 질문 · '+(rank.rank_source==='calculated'?'API 이력으로 복원한 상위 10개':'질문 종합 순위')+' · '+rank.status,
  '우선 기준 '+metrics[state.goal]+' / 상위 '+state.scope+'개 / '+state.codec+' / '+(state.input==='original'?'원본 있음':'120×120 축소본'),
  '확인 도구 '+out.chosen.name+' · '+(out.focusTested?'실측 있음':'미검증'),
  state.localOnly?'개인 파일 보호 · 로컬 도구만 추천':'공개 실험 설정 비교',
- '결과  '+out.title,...auditChoice(rank,e,state,out),...out.recipe.map((text,i)=>(i+1)+'. '+text),'',...rows,'',
+ '기존 실험 후보  '+out.title,...auditChoice(rank,e,state,out),...out.recipe.map((text,i)=>(i+1)+'. '+text),'',...rows,'',
  '빈 주석 34장에서는 오경보 0건만 통과합니다. 한 건이면 단측 상한이 13.21%입니다.',
  '조건 기준  IoU ≥0.65, 평균 재현율 ≥85%, 오경보율과 단측 95% 상한 각각 ≤10%.',
  '공개 SEM 125장 모의 축소 후 검출 실험. JPEG-30은 공통 재압축. 사내 이미지는 외부 서비스에 전송하지 마세요.',

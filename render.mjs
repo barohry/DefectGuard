@@ -1,3 +1,4 @@
+import {robustness,releaseDecision} from './reliability.mjs';
 import {auditChoice,initial,metrics,pct,pp,decide,paired,isExternal,unavailable} from './engine.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(3,'0');
@@ -49,11 +50,14 @@ export function render(rank,db,state,mode='offline'){
   headline='JPEG-30 추천 보류';const alarms=Object.entries(tools).filter(([k])=>k!=='original').map(([,t])=>t[codec].empty_false_alarm);
   finding=keep?'원본을 JPEG 품질 30으로 재압축하면 빈 주석 34장 중 <b>'+tools.original[codec].empty_false_alarm+'장</b>에서 오경보가 발생했습니다. 원본은 그대로 두세요.':'JPEG-30은 손실 압축 대조 조건으로만 사용합니다. 실측 '+total+'개 중 '+Object.entries(tools).filter(([k,t])=>k!=='original'&&t[codec].demo_pass).length+'개가 기준을 통과했습니다. PNG를 같은 인코더로 재압축했을 때 빈 주석 34장 중 <b>'+Math.min(...alarms)+'~'+Math.max(...alarms)+'장</b>에서 오경보가 발생했습니다.';
  }else{headline='현재 조건에 맞는 도구 없음';finding='선택 범위 안에서 실측 기준을 충족한 사용 가능 도구가 없습니다. 확인하지 않은 도구의 성능은 추정하지 않습니다.'}
+ const hold=db.validation&&!releaseDecision(db.validation,out).startsWith('연구용');
+ const prefix=hold?'추천 보류 · ':'';
+ if(hold&&winner)headline='추천 보류 · 기존 '+headline;
  const scopeControl=n=>{
   const tag=tab('scope',n,'상위 '+n+'개',scope);
-  if(jpeg||keep)return tag;
+  if(jpeg||keep)return hold?tag.replace('</button>','<small>보류</small></button>'):tag;
   const pick=decide(rank,measure,{...state,scope:n});
-  return tag.replace('</button>','<small>'+esc(pick.recommendation?.name||'보류')+'</small></button>');
+  return tag.replace('</button>','<small>'+esc((db.validation&&pick.winner&&!releaseDecision(db.validation,pick).startsWith('연구용')?'보류 · ':'')+(pick.recommendation?.name||'보류'))+'</small></button>');
  };
  const choices=group('받은 파일',[tab('input','small','120px 축소본',input),tab('input','original','480px 원본',input)])+
  group('저장 방식',[tab('codec','PNG','PNG 유지',codec),tab('codec','JPEG-30','JPEG 품질 30',codec)])+
@@ -67,36 +71,36 @@ export function render(rank,db,state,mode='offline'){
  const extra=all?.winner&&all.winner!==winner?'<button class="link" data-k="scope" data-v="10">10위까지 넓히면 '+esc(all.title)+'</button>':'';
  const checklist='<ol>'+out.recipe.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
  const benefit=keep?'원본 대조군':out.allowed.length+'개 통과 · '+counted+'개 실측';
- const resultLabel=reason==='match'?'선택 범위 내 실측 추천':reason==='keep'?'원본 보존 우선':'조건 변경 필요';
+ const resultLabel=reason==='match'?'기존 실험에서 선택한 후보':reason==='keep'?'원본 보존 우선':'조건 변경 필요';
 
  const blocked=checks.find(x=>x.slug==='gimp-2'&&!x.excluded&&!x.item.demo_pass);
  const sensitivity=blocked&&!jpeg&&!keep&&blocked.item.empty_false_alarm===1&&blocked.item.fp_ids[0]===103;
  const caution=sensitivity?'<p class="why">GIMP 재현율 '+pct(blocked.item.recall)+' · 103번에서 오경보 1건. 단측 95% 상한 '+pct(blocked.item.empty_fp_upper95)+'로 10%를 넘었습니다. 빈 주석 34장에서는 0건만 통과합니다.</p>':'';
- const counterfactual=sensitivity&&goal==='recall'&&checks.every(x=>x.excluded||!x.item.demo_pass||x.item.recall<blocked.item.recall)?'<p class="why">103번을 빼면 0/33장으로 GIMP가 추천됩니다. 실제 결과에는 103번을 포함했습니다.</p>':'';
- const privacy=state.localOnly?'<p class="local-lock" role="status">개인 파일 보호 중 · 로컬 도구만 추천합니다. 웹 도구는 공개 사례 비교용입니다. 파일 점검을 비우면 제한이 풀립니다.</p>':'';
+ const counterfactual=sensitivity&&goal==='recall'&&checks.every(x=>x.excluded||!x.item.demo_pass||x.item.recall<blocked.item.recall)?'<p class="why">103번을 빼면 0/33장으로 기존 실험 1위는 GIMP입니다. 실제 결과에는 103번을 포함했습니다.</p>':'';
+ const privacy=state.localOnly?'<p class="local-lock" role="status">개인 파일 보호 중 · 로컬 도구만 후보로 봅니다. 웹 도구는 공개 사례 비교용입니다. 파일 점검을 비우면 제한이 풀립니다.</p>':'';
  const externalAlert=isExternal(winner)?'<p class="why web-alert">웹 도구는 공개 자료로만 시험하세요. 개인·사내 SEM을 외부 사이트에 올리지 마세요.</p>':'';
  const audit='<div class="audit">'+auditChoice(rank,measure,state,out).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
- const validity='<p class="why">단일 검출기 · 학습·평가 분리 기록은 있지만 원본 전체의 중복을 재확인하지 못했습니다. 현장 판정은 보류합니다.</p>';
+ const validity='<p class="why">웨이퍼·로트 독립성 미확인 · 현장 판정 보류</p>';
  const focusLink='<a class="brandlink" target="_blank" rel="noopener noreferrer" href="https://www.genrank.com/ko-kr/e/'+encodeURIComponent(chosen.slug)+'">'+esc(chosen.name)+' ↗</a>';
  const focusNote=focusTested?(tools[chosen.slug][codec].demo_pass?'집계 기준 통과':'집계 기준 미달')+' · 평균 재현율 '+pct(tools[chosen.slug][codec].recall)+' · 오경보 '+tools[chosen.slug][codec].empty_false_alarm+'/34'+(unavailable(state,chosen.slug)?' · 사용 제외':'')+(!chosen.rank||chosen.rank>scope?' · 추천 범위 밖':''):'미검증 · 선정 대상에서 제외합니다. 실패로 세지 않습니다.';
  const focusSelect='<select id="focus" aria-label="확인할 AI 추천 도구">'+opt('auto','측정 주 1위와 비교',state.focus)+rank.rows.map(x=>opt(x.slug,rankText(x)+'　'+x.name,state.focus)).join('')+'</select>';
- const title=state.focus==='auto'?'AI 1위, SEM에서도 1위일까?':esc(chosen.name)+'로 SEM을 확대해도 될까요?';
+ const title=prefix+(state.focus==='auto'?'AI 1위, SEM에서도 1위일까?':esc(chosen.name)+'로 SEM을 확대해도 될까요?');
  const prev=db.previous&&Date.parse(rank.week)-Date.parse(db.previous.week)===604800000?db.previous:null;
  const refWeek=prev?.week||db.edition.week;
  const reference=prev?prev.rows.map(t=>({...t,calculated_rank:t.rank})):db.edition.candidates;
  const reasons=[3,5,10].map(n=>{
   const prior=decide({...rank,rows:reference.map(t=>({...t,rank:t.calculated_rank})).sort((a,b)=>(a.rank??999)-(b.rank??999))},measure,{...state,scope:n});
   const next=decide(rank,measure,{...state,scope:n});
-  const label=x=>x.recommendation?.name||'보류';
+  const label=x=>x.winner?(db.validation&&!releaseDecision(db.validation,x).startsWith('연구용')?'보류 · ':'')+x.recommendation.name:'보류';
   const moved=reference.filter(x=>x.calculated_rank&&x.calculated_rank<=n&&!next.candidates.some(t=>t.slug===x.slug));
   const entered=next.candidates.filter(x=>!reference.some(t=>t.slug===x.slug&&t.calculated_rank&&t.calculated_rank<=n));
   return '<li><b>상위 '+n+'개 · 실측 '+next.measured.length+'/'+next.candidates.length+'</b>　'+esc(label(prior))+' → '+esc(label(next))+' · '+(prior.winner===next.winner?'유지':'변경')+
    (entered.length?' · 진입 '+entered.map(t=>esc(t.name)).join(', '):'')+(moved.length?' · 이탈 '+moved.map(t=>esc(t.name)).join(', '):'')+'</li>';
  }).join('');
- const delta='<details class="weekly"><summary>추천 변화 확인　'+refWeek+(prev?' 직전 주와 ':' 기준판과 ')+rank.week+' 측정 주 비교</summary><p>현재 선택 조건을 두 순위에 똑같이 적용했습니다. SEM 실험값은 동일합니다. '+(refWeek===rank.week?'같은 측정 주입니다. 새 주의 변화는 아직 알 수 없습니다.':(prev?'직전 주와 비교합니다.':'직전 주 저장본이 없어 기준판과 비교합니다.'))+'</p><ul>'+reasons+'</ul></details>';
+ const delta='<details class="weekly"><summary>'+prefix+'기존 후보 변화 확인　'+refWeek+(prev?' 직전 주와 ':' 기준판과 ')+rank.week+' 측정 주 비교</summary><p>현재 선택 조건을 두 순위에 똑같이 적용했습니다. SEM 실험값은 동일합니다. '+(refWeek===rank.week?'같은 측정 주입니다. 새 주의 변화는 아직 알 수 없습니다.':(prev?'직전 주와 비교합니다.':'직전 주 저장본이 없어 기준판과 비교합니다.'))+'</p><ul>'+reasons+'</ul></details>';
  const mast='<section class="intro"><div><p class="kicker">SEM &nbsp; / &nbsp; 전처리 선택기</p><h1>'+title+'</h1><p>주사전자현미경(SEM) 사진을 저장하기 전, AI가 추천한 편집 도구의 설정별 검출 결과를 비교하세요.</p></div><div class="by">'+markNow+'<br>무료 사진 편집 질문 한 건 · '+(rank.rank_source==='calculated'?'API 이력 기반 상위 10개':'질문 종합 순위')+'</div></section>';
  const form='<div class="form">'+privacy+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+toolKeys.filter(k=>!unavailable(state,k)).length+'/'+total+' 선택</summary><div class="tools">'+avail+'</div></details></div>';
- const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">' +finding+'</p>'+externalAlert+caution+counterfactual+audit+validity+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':!winner?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
+ const summary='<div class="verdict">'+(db.validation?'<a class="rule20" href="#evidence">'+esc(releaseDecision(db.validation,out))+' ↓</a>':'')+'<p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">' +finding+'</p>'+externalAlert+caution+counterfactual+audit+validity+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':!winner?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">기존 실험 절차 보기</a>')+'<button data-act="txt">비교표 저장</button></div></div>';
  let pair='';
  if(L&&R){
   const counts=paired(obs,codec,L,R),e=measure.paired[codec][R+'|'+L].recall;
@@ -109,7 +113,7 @@ export function render(rank,db,state,mode='offline'){
    '<p class="fine">평균 IoU 차이 '+(iou[0]>0?'+':'')+iou[0].toFixed(4)+' · 탐색적 대응 95% 구간 '+iou[1].toFixed(4)+' ~ '+iou[2].toFixed(4)+(iou[1]<=0&&iou[2]>=0?' · 0을 포함하므로 우열을 단정하기 어렵습니다.':'.')+'</p>';
   pair='<section class="pair" id="pair"><div class="pairtext"><p class="kicker">같은 영상 · 다른 결과</p><h2>검출 영역을 대조하세요</h2>'+focusSelect+
   '<p class="inspect">'+focusLink+'　'+rankText(chosen)+' · 4주 언급 '+chosen.mentions_4w+'/'+chosen.trials_4w+'<br>'+focusNote+'</p>'+markNow+
-  '<p class="small">'+(!focusTested?'선택한 도구의 마스크가 없어 '+l+'로 비교합니다. ':'')+(same?'왼쪽은 비교 대상, 오른쪽은 추천 조건입니다.':'아래 두 조건은 비교용입니다. 위의 추천 결과를 확인하세요.')+'</p>'+evidence+'</div>'+
+  '<p class="small">'+(!focusTested?'선택한 도구의 마스크가 없어 '+l+'로 비교합니다. ':'')+(same?'왼쪽은 비교 대상, 오른쪽은 기존 실험 조건입니다.':'아래 두 조건은 비교용입니다. 위의 검증 결과를 확인하세요.')+'</p>'+evidence+'</div>'+
   '<div class="viewer"><div class="viewerhead"><select id="sample" aria-label="비교 사례 선택">'+Object.keys(db.examples).map(n=>opt(+n,caption(+n,obs,codec,L,R),state.sample)).join('')+'</select><button data-act="mask" aria-pressed="'+state.mask+'">'+(state.mask?'표시 끄기':'검출 표시')+'</button></div>'+
   '<div class="twins">'+figure(L,0,rank,db,state)+figure(R,1,rank,db,state)+'</div>'+
   '<div class="legend"><span>맞게 검출</span><span>놓침</span><span>과다 검출</span></div>'+
@@ -125,13 +129,13 @@ export function render(rank,db,state,mode='offline'){
   const v=checks.find(x=>x.slug===r.slug),t=v?.item,k=r.slug;
   const entry=mode==='web'&&db.edition.candidates.some(c=>c.slug===k&&c.calculated_rank!==null)?'<a href="/tools/'+encodeURIComponent(k)+'/">'+esc(r.name)+'</a>':'<button data-view="'+esc(k)+'">'+esc(r.name)+'</button>';
   return '<div class="rrow'+(k===winner?' picked':'')+'"><div class="who"><b>'+rankText(r)+'　'+entry+'</b>　'+r.mentions_4w+'/'+r.trials_4w+'<br>'+mark(rank,true)+'</div>'+
-    (t?([['재현율',pct(t.recall)],['IoU',t.iou.toFixed(3)],['누락',t.misses+'/91'],['오경보',t.empty_false_alarm+'/34'],['상한',pct(t.empty_fp_upper95)],['밝기 오차',jpeg?'미측정':t[goal==='boundary_mae'?'boundary_mae':'rmse'].toFixed(3)],['결과',k===winner?'추천':v.excluded?'사용 제외':t.demo_pass?'통과':'미달']].map(([k,v])=>'<span data-label="'+k+'">'+v+'</span>').join('')):'<div class="untested">미검증　·　추천 제외</div>')+'</div>';
+    (t?([['재현율',pct(t.recall)],['IoU',t.iou.toFixed(3)],['누락',t.misses+'/91'],['오경보',t.empty_false_alarm+'/34'],['상한',pct(t.empty_fp_upper95)],['밝기 오차',jpeg?'미측정':t[goal==='boundary_mae'?'boundary_mae':'rmse'].toFixed(3)],['결과',k===winner?'기존 후보':v.excluded?'사용 제외':t.demo_pass?'통과':'미달']].map(([k,v])=>'<span data-label="'+k+'">'+v+'</span>').join('')):'<div class="untested">미검증　·　추천 제외</div>')+'</div>';
  }).join('')+'</div>'+
  '<p class="fine">누락은 재현율 50% 미만인 영상입니다. 오경보는 빈 주석에서 16픽셀 이상 붙어 있는 예측이 나온 경우입니다. 상한은 오경보율의 단측 95% 상한입니다. '+(goal==='boundary_mae'?'밝기 오차는 주석 경계의 평균 절대 오차입니다.':'밝기 오차는 영상 전체의 평균 RMSE입니다.')+' 0~255 기준으로 작을수록 좋습니다.</p></section>';
  const sampleFile=db.examples[state.sample];
  const trial='<a class="trial" download="Carinthia-S_'+pad(state.sample)+'_'+(keep?'480':'120')+'.png" href="data:image/png;base64,'+(keep?sampleFile.background:sampleFile.input)+'">실험용 '+(keep?'480':'120')+'px 입력 '+pad(state.sample)+'번 받기 ↓</a>';
  const preset=winner==='rawtherapee-2'?'<p class="fine">RawTherapee 5.13 크기 조절 프로필입니다. 별도 복사본에 적용하고 8비트 PNG로 내보내세요.</p><button class="profile" data-act="profile">실험 설정 파일 열기 · resize.pp3</button>':'';
- const bottom='<section id="steps"><div><p class="kicker">실험 작업표　/　'+codec+'</p><h2>'+esc(out.title)+(methodName[winner]?' · '+methodName[winner]:'')+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">작업표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
+ const bottom='<section id="steps"><div><p class="kicker">기존 실험 작업표　/　'+codec+'</p><h2>'+prefix+esc(out.title)+(methodName[winner]?' · '+methodName[winner]:'')+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">비교표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
  '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 '+total+'개 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 34장에서 오경보 0건의 상한은 8.43%, 1건은 13.21%입니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>도구별 설정 한 가지를 비교했습니다. Canva는 작업 기록으로 출처를 확인했고 별도 인증은 없습니다. PDF 경유 결과는 PNG 직접 업로드와 다를 수 있습니다. 테두리 4px 제외 시 106장은 1px 옮긴 대조의 상관이 높았지만 8px 제외 시 125장 모두 원래 위치가 최적이었습니다. 채점에는 이동 전 출력을 사용했습니다. 통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
- return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+delta+pair+table+bottom;
+ return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+robustness(db.validation,tools,out)+delta+pair+table+bottom;
 }

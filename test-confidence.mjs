@@ -10,7 +10,7 @@ const m=db.measure;
 const screen=(state=initial,r=rank)=>render(r,db,state,'web');
 assert.match(screen(),/80.48%/);
 assert.match(screen(),/실측 5\/10개/);
-assert.match(screen(),/추천 도구를 제외하면 Darktable/);
+assert.match(screen(),/기존 실험 1위를 제외하면 Darktable/);
 assert.match(screen(),/통과 1·2위 재현율 차이 \+0.61%p/);
 const pair=m.paired.PNG['rawtherapee-2|darktable-2'];
 pair.recall[1]=0;
