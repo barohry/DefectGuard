@@ -26,14 +26,26 @@ jobs:
           package-manager-cache: false
       - run: npm test
       - name: Read GenRank aggregates
+        id: ranks
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: node weekly.mjs
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: .prior.json
+          key: dg-v1-${{ steps.ranks.outputs.previous }}
       - name: Verify public pages
         run: |
           node build.mjs --weekly
           node static.mjs https://barohry.github.io/DefectGuard/ _site --weekly
           node check-weekly.mjs
+      - run: cp .weekly.json .prior.json
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: .prior.json
+          key: dg-v1-${{ steps.ranks.outputs.week }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

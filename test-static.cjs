@@ -34,10 +34,10 @@ function build(dir){
  reject('edition.json',alter(e=>{e.candidates[0].name=['Bearer','unpublished-fixture'].join(' ')}),'secret pattern');
  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir});
  run('build.mjs');
- assert.ok(fs.existsSync(path.join(dir,'DefectGuard_Picker_v150.html')));
+ assert.ok(fs.existsSync(path.join(dir,'DefectGuard_Picker_v160.html')));
  run('static.mjs',base,'docs');
  const docs=path.join(dir,'docs');
- const bundle=fs.readFileSync(path.join(docs,'app-v150.js'),'utf8');
+ const bundle=fs.readFileSync(path.join(docs,'app-v160.js'),'utf8');
  assert.ok(!/(?:grk_[a-z0-9_-]{8,}|bearer\s+\S+|(?:gh[pousr]_|github_pat_|sk-)[a-z0-9_-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i.test(bundle),'Possible credential in public script');
  assert.ok(bundle.includes(JSON.stringify(edition).replaceAll('<','\\u003c')),'Published edition differs from checked input');
  assert.equal(new Set(routes).size,11);
@@ -48,9 +48,9 @@ function build(dir){
   assert.ok(s.includes('property="og:url" content="'+base+route+'"'));
   assert.ok(xml.includes('<loc>'+base+route+'</loc>'));
   assert.ok(s.includes('data-refresh="off"')&&s.includes('GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음'));
-  assert.ok(s.includes('DefectGuard 1.5.0')&&!s.includes('defectguard.invalid'));
+  assert.ok(s.includes('DefectGuard 1.6.0')&&!s.includes('defectguard.invalid'));
   assert.ok(s.includes('http-equiv="Content-Security-Policy"')&&s.includes("script-src 'self'")&&s.includes('connect-src data: blob:'));
-  for(const ext of ['css','js'])assert.ok(s.includes('/DefectGuard/app-v150.'+ext));
+  for(const ext of ['css','js'])assert.ok(s.includes('/DefectGuard/app-v160.'+ext));
  }
  return docs;
 }

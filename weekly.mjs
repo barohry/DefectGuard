@@ -26,6 +26,10 @@ if(resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
   const data=await acquire(process.env.GENRANK_API_KEY);
   writeFileSync(new URL('.weekly.json',import.meta.url),JSON.stringify(data),{flag:'wx',mode:0o600});
+  if(process.env.GITHUB_OUTPUT){
+   const previous=new Date(Date.parse(data.week)-604800000).toISOString().slice(0,10);
+   writeFileSync(process.env.GITHUB_OUTPUT,'week='+data.week+'\nprevious='+previous+'\n',{flag:'a'});
+  }
   console.log('Checked aggregate only:',data.week,data.candidates.length);
  }catch(e){
   console.error('No publication.',/^(HTTP_401|HTTP_403|HTTP_429|NETWORK|SCHEMA|missing credential)$/.test(e.message)?e.message:'Check response or output path');process.exitCode=1;

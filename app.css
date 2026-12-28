@@ -28,3 +28,5 @@ dialog{width:min(720px,95vw);max-height:90vh;background:#f8f8f3;color:#172723;bo
 .verdict .why{line-height:1.5}
 
 .weekly{padding:16px 0;border-bottom:1px solid var(--stroke);font-size: .96rem}.weekly summary{cursor:pointer;font-weight:700;color:var(--teal)}.weekly li{padding:.3rem 0}
+
+.audit{margin:14px 0;padding:10px 14px;border-left:3px solid #269c90;background:rgba(48,174,154,.09);overflow-wrap:anywhere}.audit p{font-size:14px;line-height:1.6;margin:4px 0}.audit p:first-child{font-weight:700}

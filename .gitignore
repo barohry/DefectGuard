@@ -12,3 +12,6 @@ playwright-report/
 
 .weekly.json
 _site/
+
+.prior.json
+_site/

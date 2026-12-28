@@ -24,17 +24,18 @@ export function decide(rank,evidence,state){
  const chosen=rank.rows.find(x=>x.slug===focus)||rank.rows[0];
  let reason,winner=null;
  if(codec==='JPEG-30'){reason='compression'}
+ else if(tools.original.PNG.demo_pass!==true){reason='control'}
  else if(input==='original'){reason='keep';winner='original'}
  else if(!allowed.length){reason='none'}
  else{reason='match';winner=allowed.sort(order)[0].slug}
  const recommendation=winner?tools[winner]:null;
- const labels={compression:'JPEG-30 추천 보류',none:'추천 보류',keep:'원본 크기 유지',match:recommendation?.name};
+ const labels={control:'원본 대조군 미달 · 추천 보류',compression:'JPEG-30 추천 보류',none:'추천 보류',keep:'원본 크기 유지',match:recommendation?.name};
  const benchmark=has(chosen?.slug)?chosen.slug:measured[0]?.slug||assessed[0]?.slug||null;
  const comparison=[input==='original'?'original':winner,...other.map(r=>r.slug),...measured.map(r=>r.slug),...assessed.map(r=>r.slug),'original'].find(k=>k&&k!==benchmark);
- const exemplar=input==='original'?'original':other[0]?.slug;
+ const exemplar=tools.original.PNG.demo_pass!==true?null:input==='original'?'original':other[0]?.slug;
  const fallback=reason==='compression'&&exemplar?tools[exemplar].name:null;
  const checks=measured.map(r=>({...r,item:tools[r.slug][codec],excluded:unavailable(state,r.slug)}));
- const recipe=reason==='compression'?['기준 이미지와 분석용 사본을 분리하세요.','JPEG 품질 30으로 재압축하지 마세요. 이미 저장했다면 압축 전 파일을 다시 확보하세요.',fallback?'PNG 조건으로 바꾸어 '+fallback+' 설정을 확인하세요.':'원본 파일을 확보하거나 실험 범위를 넓혀 주세요.']:
+ const recipe=reason==='control'?['원본을 보존하고 검출기와 평가 조건을 다시 확인하세요.']:reason==='compression'?['기준 이미지와 분석용 사본을 분리하세요.','JPEG 품질 30으로 재압축하지 마세요. 이미 저장했다면 압축 전 파일을 다시 확보하세요.',fallback?'PNG 조건으로 바꾸어 '+fallback+' 설정을 확인하세요.':'원본 파일을 확보하거나 실험 범위를 넓혀 주세요.']:
  reason==='none'?['원본 파일을 보존하세요.','비교 범위를 넓히거나 사용 가능한 도구를 더 선택한 뒤 다시 확인하세요.']:recommendation.recipe;
  return {reason,winner,title:labels[reason],row:rank.rows.find(r=>r.slug===winner),checks,measured,chosen,
    focusTested:has(chosen?.slug),allowed,benchmark,comparison,fallback,candidates,recipe,
@@ -54,15 +55,32 @@ export function paired(data,codec,left,right){
  }
  return result;
 }
+export function auditChoice(rank,e,state,out){
+ const gaps=out.candidates.filter(x=>!out.measured.some(y=>y.slug===x.slug));
+ const lines=['실측 '+out.measured.length+'/'+out.candidates.length+'개'+(gaps.length?' · 미검증 '+gaps.map(x=>x.name).join(', '):' · 범위 내 모두 실측')];
+ if(out.reason==='match'){
+  const alt=decide(rank,e,{...state,excluded:[...state.excluded,out.winner]});
+  if(!alt.winner)lines.push('추천 도구를 제외하면 남는 통과 후보가 없습니다.');
+  else{
+   lines.push('추천 도구를 제외하면 '+alt.title+' 사용');
+   if(state.goal==='recall'){
+    const [d,lo,hi]=e.paired.PNG[out.winner+'|'+alt.winner].recall;
+    lines.push('통과 1·2위 재현율 차이 '+pp(d)+' · 탐색적 대응 95% 구간 '+pp(lo)+' ~ '+pp(hi)+(lo<=0&&hi>=0?' · 우열 불명':''));
+   }
+  }
+ }
+ if(out.winner==='rawtherapee-2')lines.push('RawTherapee PNG 재현율은 기존 보고서의 유사도 필터 강화 조건(dHash 거리 4 초과, 양성 37장)에서 80.48%로 기준 85% 미달입니다. 같은 시험 자료의 부분 분석입니다.');
+ return lines;
+}
 export function checklist(rank,e,state,out){
  const rows=out.checks.map(r=>[r.rank+'위',r.name,pct(r.item.recall),'누락 '+r.item.misses+'/91','오경보 '+r.item.empty_false_alarm+'/34',
    '상한 '+pct(r.item.empty_fp_upper95),r.item.demo_pass?'집계 통과':'미달',r.excluded?'선택 제외':''].join('   '));
- return ['DefectGuard 1.5.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
+ return ['DefectGuard 1.6.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
  '일반 사진 편집 질문 · '+(rank.rank_source==='calculated'?'API 이력으로 복원한 상위 10개':'질문 종합 순위')+' · '+rank.status,
  '우선 기준 '+metrics[state.goal]+' / 상위 '+state.scope+'개 / '+state.codec+' / '+(state.input==='original'?'원본 있음':'120×120 축소본'),
  '확인 도구 '+out.chosen.name+' · '+(out.focusTested?'실측 있음':'미검증'),
  state.localOnly?'개인 파일 보호 · 로컬 도구만 추천':'공개 실험 설정 비교',
- '결과  '+out.title,...out.recipe.map((text,i)=>(i+1)+'. '+text),'',...rows,'',
+ '결과  '+out.title,...auditChoice(rank,e,state,out),...out.recipe.map((text,i)=>(i+1)+'. '+text),'',...rows,'',
  '빈 주석 34장에서는 오경보 0건만 통과합니다. 한 건이면 단측 상한이 13.21%입니다.',
  '조건 기준  IoU ≥0.65, 평균 재현율 ≥85%, 오경보율과 단측 95% 상한 각각 ≤10%.',
  '공개 SEM 125장 모의 축소 후 검출 실험. JPEG-30은 공통 재압축. 사내 이미지는 외부 서비스에 전송하지 마세요.',

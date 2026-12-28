@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Prepare a snapshot-only host, including project Pages mounted below the origin.
 // node static.mjs https://example.org/DefectGuard/ <new-or-empty-directory>
 import assert from 'node:assert/strict';
@@ -25,14 +26,16 @@ function put(path,data){
 const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 const csp='<meta http-equiv="Content-Security-Policy" content="'+policy+'">';
 const weekly=process.argv.includes('--weekly')?JSON.parse(readFileSync(new URL('.weekly.json',import.meta.url))):null;
-const notice=weekly?'GenRank API 주간판 · '+weekly.week+' 측정 주':'GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
-for(const path of [...pages,'app-v150.css','app-v150.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
- const bytes=readFileSync(join(source,path));
- if(path.endsWith('.png')){put(path,bytes);continue}
- let html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
+const rewrite=bytes=>bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
    .replaceAll('href="/tools/','href="'+base+'tools/').replaceAll('href="/app-','href="'+base+'app-')
    .replaceAll('src="/app-','src="'+base+'app-').replaceAll('href="/"','href="'+base+'"')
    .replace('<body data-mode="web"','<body data-mode="web" data-refresh="off"');
+const assetTag=createHash('sha256').update(rewrite(readFileSync(join(source,'app-v160.js')))).update(rewrite(readFileSync(join(source,'app-v160.css')))).digest('hex').slice(0,16);
+const notice=weekly?'GenRank API 주간판 · '+weekly.week+' 측정 주':'GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
+for(const path of [...pages,'app-v160.css','app-v160.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
+ const bytes=readFileSync(join(source,path));
+ if(path.endsWith('.png')){put(path,bytes);continue}
+ let html=rewrite(bytes);
  assert.ok(!html.includes('defectguard.invalid'));
  if(path.endsWith('.html')){
   html=html.replace('<meta charset="utf-8">','$&'+csp)
@@ -44,6 +47,7 @@ for(const path of [...pages,'app-v150.css','app-v150.js',...Array.from({length:5
    const file=decodeURIComponent(url.slice(base.length))+(url.endsWith('/')?'index.html':'');
    assert.ok(existsSync(join(source,file)),url);
   }
+  if(weekly)html=html.replace(/(app-v160\.(?:js|css))"/g,'$1?rev='+assetTag+'"');
  }
  put(path,html);
 }
