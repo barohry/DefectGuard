@@ -14,6 +14,7 @@
 #dg-local button:disabled,#dg-local input:disabled{opacity:.55;cursor:default}
 #dg-local label,#dg-local summary{cursor:pointer}
 #dg-local-status:not(:empty){color:var(--teal);font-weight:bold;margin-top:10px}
+#dg-local-private{margin:9px 0 0;padding:9px 12px;background:#e4f2eb;color:#104f42;font-size:14px;font-weight:650}
 #dg-local table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 #dg-local table th,#dg-local table td{border-bottom:1px solid var(--stroke);text-align:right;padding:5px 6px;line-height:1.45}
 #dg-local table th:first-child{text-align:left}

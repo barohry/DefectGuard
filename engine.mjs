@@ -1,9 +1,11 @@
 // Pure recommendation and paired checks. Rank chooses the shortlist, never an accuracy weight.
 export const metrics={recall:'결함 검출',rmse:'전체 밝기',boundary_mae:'경계 밝기'};
-export const initial={scope:10,goal:'recall',input:'small',codec:'PNG',focus:'auto',excluded:[],sample:1,mask:true};
+export const initial={localOnly:false,scope:10,goal:'recall',input:'small',codec:'PNG',focus:'auto',excluded:[],sample:1,mask:true};
 export const options={scope:[3,5,10],goal:Object.keys(metrics),input:['small','original'],codec:['PNG','JPEG-30'],sample:[1,3,24,35,114]};
 export function pct(v){return (v*100).toFixed(2)+'%'}
 export function pp(v){return (v>0?'+':'')+(100*v).toFixed(2)+'%p'}
+export function isExternal(k){return k==='캔바-canva'||k==='photopea-2'}
+export function unavailable(state,k){return state.excluded.includes(k)||(state.localOnly===true&&isExternal(k))}
 export function decide(rank,evidence,state){
  if(!rank.ok)throw Error('측정 주 또는 순위 근거를 확인하세요.');
  for(const [key,list] of Object.entries(options))if(!list.includes(state[key]))throw Error('처리 조건 오류');
@@ -12,7 +14,7 @@ export function decide(rank,evidence,state){
  const assessed=rank.rows.filter(row=>has(row.slug));
  const candidates=rank.rows.filter(row=>row.rank!==null&&row.rank<=scope);
  const measured=candidates.filter(r=>has(r.slug));
- const can=(row,c)=>!excluded.includes(row.slug)&&tools[row.slug][c].demo_pass===true;
+ const can=(row,c)=>!unavailable(state,row.slug)&&tools[row.slug][c].demo_pass===true;
  const order=(a,b)=>{
    const l=tools[a.slug].PNG,r=tools[b.slug].PNG;
    return (goal==='recall'?r.recall-l.recall:l[goal]-r[goal])||r.iou-l.iou||a.rank-b.rank;
@@ -31,7 +33,7 @@ export function decide(rank,evidence,state){
  const comparison=[input==='original'?'original':winner,...other.map(r=>r.slug),...measured.map(r=>r.slug),...assessed.map(r=>r.slug),'original'].find(k=>k&&k!==benchmark);
  const exemplar=input==='original'?'original':other[0]?.slug;
  const fallback=reason==='compression'&&exemplar?tools[exemplar].name:null;
- const checks=measured.map(r=>({...r,item:tools[r.slug][codec],excluded:excluded.includes(r.slug)}));
+ const checks=measured.map(r=>({...r,item:tools[r.slug][codec],excluded:unavailable(state,r.slug)}));
  const recipe=reason==='compression'?['기준 이미지와 분석용 사본을 분리하세요.','JPEG 품질 30으로 재압축하지 마세요. 이미 저장했다면 압축 전 파일을 다시 확보하세요.',fallback?'PNG 조건으로 바꾸어 '+fallback+' 설정을 확인하세요.':'원본 파일을 확보하거나 실험 범위를 넓혀 주세요.']:
  reason==='none'?['원본 파일을 보존하세요.','비교 범위를 넓히거나 사용 가능한 도구를 더 선택한 뒤 다시 확인하세요.']:recommendation.recipe;
  return {reason,winner,title:labels[reason],row:rank.rows.find(r=>r.slug===winner),checks,measured,chosen,
@@ -55,13 +57,15 @@ export function paired(data,codec,left,right){
 export function checklist(rank,e,state,out){
  const rows=out.checks.map(r=>[r.rank+'위',r.name,pct(r.item.recall),'누락 '+r.item.misses+'/91','오경보 '+r.item.empty_false_alarm+'/34',
    '상한 '+pct(r.item.empty_fp_upper95),r.item.demo_pass?'집계 통과':'미달',r.excluded?'선택 제외':''].join('   '));
- return ['DefectGuard 1.4  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
+ return ['DefectGuard 1.4.1  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
  '일반 사진 편집 질문 · '+(rank.rank_source==='calculated'?'API 이력으로 복원한 상위 10개':'질문 종합 순위')+' · '+rank.status,
  '우선 기준 '+metrics[state.goal]+' / 상위 '+state.scope+'개 / '+state.codec+' / '+(state.input==='original'?'원본 있음':'120×120 축소본'),
  '확인 도구 '+out.chosen.name+' · '+(out.focusTested?'실측 있음':'미검증'),
+ state.localOnly?'개인 파일 보호 · 로컬 도구만 추천':'공개 실험 설정 비교',
  '결과  '+out.title,...out.recipe.map((text,i)=>(i+1)+'. '+text),'',...rows,'',
+ '빈 주석 34장에서는 오경보 0건만 통과합니다. 한 건이면 단측 상한이 13.21%입니다.',
  '조건 기준  IoU ≥0.65, 평균 재현율 ≥85%, 오경보율과 단측 95% 상한 각각 ≤10%.',
  '공개 SEM 125장 모의 축소 후 검출 실험. JPEG-30은 공통 재압축. 사내 이미지는 외부 서비스에 전송하지 마세요.',
- '도구의 전반적 품질을 뜻하지 않습니다. 현장 판정 보류.',
+ '도구마다 설정 한 가지를 실험했습니다. 다른 공정으로 일반화할 수 없습니다. 현장 판정 보류.',
  'Kofler & Hasić (2025) Carinthia-S · CC BY 4.0 · https://zenodo.org/records/16895427'].join('\r\n');
 }

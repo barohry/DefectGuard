@@ -19,10 +19,10 @@ assert.deepEqual(db.measure.tools['캔바-canva'].PNG.miss_ids,db.measure.tools[
 assert.equal(choose({scope:3,excluded:['캔바-canva']}).winner,'photopea-2');
 assert.ok(render(rank,db,{...initial,scope:3}).includes('같은 6장'));
 let tested=0;
-for(const input of ['small','original'])for(const codec of ['PNG','JPEG-30'])for(const goal of Object.keys(metrics))for(const scope of [3,5,10])for(let i=0;i<(1<<keys.length);i++){
+for(const localOnly of [false,true])for(const input of ['small','original'])for(const codec of ['PNG','JPEG-30'])for(const goal of Object.keys(metrics))for(const scope of [3,5,10])for(let i=0;i<(1<<keys.length);i++){
  const excluded=keys.filter((k,j)=>i&(1<<j));
- const state={...initial,input,codec,scope,goal,excluded};
- const allowed=rank.rows.slice(0,scope).filter(r=>!excluded.includes(r.slug)&&db.measure.tools[r.slug]?.[codec].demo_pass);
+ const state={...initial,localOnly,input,codec,scope,goal,excluded};
+ const allowed=rank.rows.slice(0,scope).filter(r=>!excluded.includes(r.slug)&&(!localOnly||!['photopea-2','캔바-canva'].includes(r.slug))&&db.measure.tools[r.slug]?.[codec].demo_pass);
  for(const {slug:focus} of rank.rows){
    const s={...state,focus};const result=choose(s);tested++;
    assert.equal(result.chosen.slug,focus);assert.equal(result.candidates.length,scope);
@@ -36,9 +36,43 @@ for(const input of ['small','original'])for(const codec of ['PNG','JPEG-30'])for
    }
    assert.ok(result.benchmark!==result.comparison);
  }
+ const ui=render(rank,db,state);
+ assert.ok(!ui.includes('undefined'));
+ const publicWinner=['photopea-2','캔바-canva'].includes(choose(state).winner);
+ assert.equal(ui.includes('class="why web-alert"'),publicWinner);
+ assert.equal(ui.includes('class="local-lock"'),localOnly);
+ if(localOnly)assert.ok(!publicWinner);
  const lines=checklist(rank,db.measure,state,choose(state));
  assert.ok(lines.includes('출처 GenRank.com')&&lines.includes(rank.week)&&lines.includes('현장 판정 보류'));
 }
+// Sensitivity only. Drop each of the 125 cases from every method and recalculate the gate.
+// 0 and 1 false alarms are the only counts in this PNG cohort.
+function emptyUpper(fp,n){
+ assert.ok(fp===0||fp===1);
+ if(!fp)return 1-Math.pow(.05,1/n);
+ let lo=0,hi=1;for(let j=0;j<60;j++){
+   const p=(lo+hi)/2,q=1-p;if(q**n+n*p*q**(n-1)>.05)lo=p;else hi=p;
+ }return hi
+}
+const changes=[];
+for(let i=0;i<125;i++){
+ const evidence=structuredClone(db.measure);
+ for(const k of keys){
+  const rows=db.obs.PNG[k].filter((_,j)=>i!==j),positive=rows.filter(v=>v[0]!==null),empty=rows.filter(v=>v[0]===null);
+  const t=evidence.tools[k].PNG;
+  const positiveMean=idx=>positive.reduce((s,r)=>s+r[idx],0)/positive.length;
+  t.recall=positiveMean(0);t.iou=positiveMean(1);
+  const fp=empty.filter(v=>v[2]).length;
+  t.demo_pass=t.recall>=.85&&t.iou>=.65&&fp/empty.length<=.1&&emptyUpper(fp,empty.length)<=.1;
+ }
+ for(const scope of [3,5,10]){
+  const k=decide(rank,evidence,{...initial,scope}).winner;
+  if(k!==choose({scope}).winner)changes.push([i+1,scope,k])
+ }
+}
+assert.deepEqual(changes,[[103,3,'gimp-2']]);
+assert.deepEqual([3,5,10].map(scope=>choose({scope,localOnly:true}).winner),[null,'darktable-2','rawtherapee-2']);
+console.log('PASS 375 leave-one-out comparisons; only case 103 changes top three. Personal-file mode suppresses external recommendations.');
 assert.throws(()=>decide({ok:false},db.measure,initial));
 assert.throws(()=>choose({scope:20}));
 const fresh=structuredClone(rank);

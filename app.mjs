@@ -7,6 +7,8 @@ export function start(db,mode,focus){
  const $=id=>document.getElementById(id),root=$('root'),status=$('status'),note=$('notice');
  const edition=getRanks(db.edition,Date.parse(db.edition.week+'T00:00:00Z'));
  let rank=edition,state={...initial,focus},timer,serial=0;
+ let privateActive=false;
+ if(mode!=='web'||document.body.dataset.refresh==='off')status.textContent='GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
  const memoryKey='defectguard.picker.v1';
  const hasFocus=f=>f==='auto'||rank.rows.some(r=>r.slug===f);
  const notify=s=>{note.hidden=false;note.textContent=s;clearTimeout(timer);timer=setTimeout(()=>note.hidden=true,4500)};
@@ -27,6 +29,8 @@ export function start(db,mode,focus){
   });
  }
  function update(){
+  // Safety is tied to the current file, never derived from a saved preference.
+  state.localOnly=privateActive;
   if(!hasFocus(state.focus))state.focus='auto';
   const el=document.activeElement,open=$('toolbox')?.open;
   const focusId=el?.id,attr=el?.dataset||{};
@@ -59,15 +63,18 @@ export function start(db,mode,focus){
  function txt(){return checklist(rank,db.measure,state,outcome())}
  function csv(){
   const keys=Object.keys(db.measure.tools);
-  const lines=[['case','week','codec',...keys.flatMap(k=>[k+'_recall',k+'_iou',k+'_empty_fp'])]];
-  for(let i=0;i<125;i++)lines.push([i+1,rank.week,state.codec,...keys.flatMap(k=>db.obs[state.codec][k][i])]);
+  const ranked=keys.filter(k=>k!=='original');
+  const positions=ranked.map(k=>rank.rows.find(r=>r.slug===k)?.rank??'');
+  const lines=[['case','genrank_week','source_url','rank_source','codec',...ranked.map(k=>k+'_genrank_rank'),...keys.flatMap(k=>[k+'_recall',k+'_iou',k+'_empty_fp'])]];
+  for(let i=0;i<125;i++)lines.push([i+1,rank.week,rank.source_url,rank.rank_source,state.codec,...positions,...keys.flatMap(k=>db.obs[state.codec][k][i])]);
   download('text/csv','paired125','csv',lines.map(r=>r.join(',')).join('\r\n'));
  }
  function restore(){
    try{
     const last=JSON.parse(localStorage.getItem(memoryKey));const old=last.state;
     if(!Object.entries(options).every(([k,v])=>v.includes(old[k]))||!Array.isArray(old.excluded)||!hasFocus(old.focus)||
-       !old.excluded.every(s=>Object.hasOwn(db.measure.tools,s)&&s!=='original')||typeof old.mask!=='boolean')throw Error();
+       !old.excluded.every(s=>Object.hasOwn(db.measure.tools,s)&&s!=='original')||typeof old.mask!=='boolean'||
+       typeof (old.localOnly===undefined?false:old.localOnly)!=='boolean')throw Error();
     state=Object.fromEntries(Object.keys(initial).map(k=>[k,old[k]]));state.excluded=[...new Set(state.excluded)];
     update();notify('저장한 조건을 '+rank.week+' 자료로 다시 계산했습니다.');$('choose').scrollIntoView();
    }catch{notify('불러올 수 있는 저장 조건이 없습니다.')}
@@ -127,8 +134,16 @@ export function start(db,mode,focus){
  }
  $('home').addEventListener('click',()=>{state={...initial};update();window.scrollTo(0,0)});
  $('saved').addEventListener('click',restore);
- startDiagnosis({apply:({input,codec})=>{
-   state.input=input;state.codec=codec;state.sample=codec==='JPEG-30'?3:1;update();
+ startDiagnosis({onPrivacyChange:active=>{
+   if(privateActive===active)return;
+   privateActive=active;
+   if($('output').open)$('output').close();
+   if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+   $('payload').value='';
+   update();
+ },apply:({input,codec,localOnly})=>{
+   if(localOnly!==privateActive)return;
+   state.localOnly=localOnly;state.input=input;state.codec=codec;state.sample=codec==='JPEG-30'?3:1;update();
  },example:db.examples[1]});
  paint();
  if(mode==='web'&&document.body.dataset.refresh!=='off'&&['https:','http:'].includes(location.protocol)){

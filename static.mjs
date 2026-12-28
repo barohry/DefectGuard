@@ -20,16 +20,23 @@ const paths=pages.map(p=>new URL(p.replace(/index\.html$/,''),root).href);
 function put(path,data){
  const p=join(folder,path);mkdirSync(dirname(p),{recursive:true});writeFileSync(p,data,{flag:'wx'});
 }
-for(const path of [...pages,'app-v140.css','app-v140.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
+// Only local styles, scripts and sample images. The export dialog uses blob:
+// and the downloadable example uses data:. Neither requires HTTP connections.
+const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+const csp='<meta http-equiv="Content-Security-Policy" content="'+policy+'">';
+const notice='GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
+for(const path of [...pages,'app-v141.css','app-v141.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
  const bytes=readFileSync(join(source,path));
  if(path.endsWith('.png')){put(path,bytes);continue}
- const html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
+ let html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
    .replaceAll('href="/tools/','href="'+base+'tools/').replaceAll('href="/app-','href="'+base+'app-')
    .replaceAll('src="/app-','src="'+base+'app-').replaceAll('href="/"','href="'+base+'"')
-   .replace('<body data-mode="web"','<body data-mode="web" data-refresh="off"')
-   .replace('API 저장본 · ','API 고정판 · ');
+   .replace('<body data-mode="web"','<body data-mode="web" data-refresh="off"');
  assert.ok(!html.includes('defectguard.invalid'));
  if(path.endsWith('.html')){
+  html=html.replace('<meta charset="utf-8">','$&'+csp)
+   .replace('API 저장본 · '+edition.week+' 측정 주',notice);
+  assert.ok(html.includes(csp)&&html.includes(notice),'Missing snapshot policy or date');
   assert.ok(html.includes('rel="canonical" href="'+paths[pages.indexOf(path)]+'"')&&html.includes('data-refresh="off"'));
   for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
    assert.ok(url.startsWith(base),url);

@@ -1,4 +1,4 @@
-import {initial,metrics,pct,pp,decide,paired} from './engine.mjs';
+import {initial,metrics,pct,pp,decide,paired,isExternal,unavailable} from './engine.mjs';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(3,'0');
 const rankText=r=>r?.rank?r.rank+'위':'순위 미확인';
@@ -40,7 +40,7 @@ export function render(rank,db,state,mode='offline'){
   finding='<span class="config">일반 편집 '+rankText(row)+'　/　'+methodName[winner]+' · 120 → 480px</span>'+goalInfo+'. '+(base&&winner!==base.slug&&goal==='recall'?'일반 사진 편집 1위 '+esc(lead.name)+' 대비 <b>'+pp(diff)+'</b>. ':'')+'재현율 50% 미만 '+key.misses+'/91장, 빈 주석 오경보 '+key.empty_false_alarm+'/34장.';
   if(winner==='캔바-canva'&&base?.slug==='photopea-2'&&goal==='recall'){
    const pair=measure.paired.PNG[winner+'|'+base.slug];
-   if(!pair.lost.length&&!pair.recovered.length)finding+=' 두 도구가 놓친 영상은 같은 '+key.misses+'장입니다. Canva는 공개 자료로만 시험하세요.';
+   if(!pair.lost.length&&!pair.recovered.length)finding+=' 두 설정에서 재현율이 50% 미만인 사례는 같은 '+key.misses+'장입니다.';
   }
  }else if(reason==='keep'){
   headline='원본 크기 유지 · PNG';finding='원본 기준 재현율 <b>'+pct(key.recall)+'</b>. 91장 중 '+key.misses+'장만 50% 미만이었습니다. 크기를 줄였다 키우는 과정은 생략하세요.';
@@ -58,7 +58,8 @@ export function render(rank,db,state,mode='offline'){
  group('저장 방식',[tab('codec','PNG','PNG 유지',codec),tab('codec','JPEG-30','JPEG 품질 30',codec)])+
  group('우선 보존',Object.entries(metrics).map(([k,v])=>tab('goal',k,v,goal,jpeg||keep)))+
  group('AI 추천 범위',[3,5,10].map(scopeControl));
- const avail=Object.keys(tools).filter(k=>k!=='original').map(k=>'<label><input type="checkbox" data-tool="'+k+'" '+(!excluded.includes(k)?'checked':'')+'> '+esc(tools[k].name)+'</label>').join('');
+ const toolKeys=Object.keys(tools).filter(k=>k!=='original');
+ const avail=toolKeys.map(k=>'<label><input type="checkbox" data-tool="'+k+'" '+(!unavailable(state,k)?'checked':'')+(state.localOnly&&isExternal(k)?' disabled':'')+'> '+esc(tools[k].name)+(isExternal(k)?' · 웹':' · 로컬')+'</label>').join('');
  const stats=out.candidates.reduce((a,r)=>a+r.mentions_4w,0),covered=out.measured.reduce((a,r)=>a+r.mentions_4w,0);
  const tooFew=state.scope<10&&input==='small'&&!jpeg;
  const all=tooFew?decide(rank,measure,{...state,scope:10}):null;
@@ -66,23 +67,31 @@ export function render(rank,db,state,mode='offline'){
  const checklist='<ol>'+out.recipe.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>';
  const benefit=keep?'원본 대조군':out.allowed.length+'개 통과 · '+counted+'개 실측';
  const resultLabel=reason==='match'?'선택 범위 내 실측 추천':reason==='keep'?'원본 보존 우선':'조건 변경 필요';
- const why=checks.filter(x=>!x.excluded&&!x.item.demo_pass&&x.item.empty_fp_upper95>.1);
- const caution=why.length&&reason==='match'?' <p class="why">'+esc(why[0].name)+'은 오경보 '+why[0].item.empty_false_alarm+'/34장, 단측 95% 상한 '+pct(why[0].item.empty_fp_upper95)+'로 기준 10%를 넘었습니다.</p>':'';
+
+ const blocked=checks.find(x=>x.slug==='gimp-2'&&!x.excluded&&!x.item.demo_pass);
+ const sensitivity=blocked&&!jpeg&&!keep&&blocked.item.empty_false_alarm===1&&blocked.item.fp_ids[0]===103;
+ const caution=sensitivity?'<p class="why">GIMP 재현율 '+pct(blocked.item.recall)+' · 103번에서 오경보 1건. 단측 95% 상한 '+pct(blocked.item.empty_fp_upper95)+'로 10%를 넘었습니다. 빈 주석 34장에서는 0건만 통과합니다.</p>':'';
+ const counterfactual=sensitivity&&scope===3&&goal==='recall'&&winner!=='gimp-2'?'<p class="why">103번을 빼면 0/33장으로 GIMP가 추천됩니다. 실제 결과에는 103번을 포함했습니다.</p>':'';
+ const privacy=state.localOnly?'<p class="local-lock" role="status">개인 파일 보호 중 · 로컬 도구만 추천합니다. 웹 도구는 공개 사례 비교용입니다. 파일 점검을 비우면 제한이 풀립니다.</p>':'';
+ const externalAlert=isExternal(winner)?'<p class="why web-alert">웹 도구는 공개 자료로만 시험하세요. 개인·사내 SEM을 외부 사이트에 올리지 마세요.</p>':'';
+ const validity='<p class="why">단일 검출기 · 학습·평가 분리 기록은 있지만 원본 전체의 중복을 재확인하지 못했습니다. 현장 판정은 보류합니다.</p>';
  const focusLink='<a class="brandlink" target="_blank" rel="noopener noreferrer" href="https://www.genrank.com/ko-kr/e/'+encodeURIComponent(chosen.slug)+'">'+esc(chosen.name)+' ↗</a>';
- const focusNote=focusTested?(tools[chosen.slug][codec].demo_pass?'집계 기준 통과':'집계 기준 미달')+' · 평균 재현율 '+pct(tools[chosen.slug][codec].recall)+' · 오경보 '+tools[chosen.slug][codec].empty_false_alarm+'/34'+(excluded.includes(chosen.slug)?' · 사용 제외':'')+(!chosen.rank||chosen.rank>scope?' · 추천 범위 밖':''):'미검증 · 선정 대상에서 제외합니다. 실패로 세지 않습니다.';
- const focusSelect='<select id="focus" aria-label="확인할 AI 추천 도구">'+opt('auto','이번 순위 1위와 비교',state.focus)+rank.rows.map(x=>opt(x.slug,rankText(x)+'　'+x.name,state.focus)).join('')+'</select>';
+ const focusNote=focusTested?(tools[chosen.slug][codec].demo_pass?'집계 기준 통과':'집계 기준 미달')+' · 평균 재현율 '+pct(tools[chosen.slug][codec].recall)+' · 오경보 '+tools[chosen.slug][codec].empty_false_alarm+'/34'+(unavailable(state,chosen.slug)?' · 사용 제외':'')+(!chosen.rank||chosen.rank>scope?' · 추천 범위 밖':''):'미검증 · 선정 대상에서 제외합니다. 실패로 세지 않습니다.';
+ const focusSelect='<select id="focus" aria-label="확인할 AI 추천 도구">'+opt('auto','측정 주 1위와 비교',state.focus)+rank.rows.map(x=>opt(x.slug,rankText(x)+'　'+x.name,state.focus)).join('')+'</select>';
  const title=state.focus==='auto'?'AI 1위, SEM에서도 1위일까?':esc(chosen.name)+'로 SEM을 확대해도 될까요?';
- const mast='<section class="intro"><div><p class="kicker">SEM &nbsp; / &nbsp; 전처리 선택기</p><h1>'+title+'</h1><p>주사전자현미경 사진을 저장하기 전, 일반 사진 편집 추천과 실제 결함 검출 결과를 비교하세요.</p></div><div class="by">'+markNow+'<br>무료 사진 편집 질문 한 건 · '+(rank.rank_source==='calculated'?'API 이력 기반 상위 10개':'질문 종합 순위')+'</div></section>';
- const form='<div class="form">'+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+(total-excluded.length)+'/'+total+' 선택</summary><div class="tools">'+avail+'</div></details></div>';
- const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">'+finding+'</p>'+caution+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':reason==='none'?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
+ const mast='<section class="intro"><div><p class="kicker">SEM &nbsp; / &nbsp; 전처리 선택기</p><h1>'+title+'</h1><p>주사전자현미경(SEM) 사진을 저장하기 전, AI가 추천한 편집 도구의 설정별 검출 결과를 비교하세요.</p></div><div class="by">'+markNow+'<br>무료 사진 편집 질문 한 건 · '+(rank.rank_source==='calculated'?'API 이력 기반 상위 10개':'질문 종합 순위')+'</div></section>';
+ const form='<div class="form">'+privacy+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+toolKeys.filter(k=>!unavailable(state,k)).length+'/'+total+' 선택</summary><div class="tools">'+avail+'</div></details></div>';
+ const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">' +finding+'</p>'+externalAlert+caution+counterfactual+validity+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':reason==='none'?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
  let pair='';
  if(L&&R){
   const counts=paired(obs,codec,L,R),e=measure.paired[codec][R+'|'+L].recall;
+  const iou=measure.paired[codec][R+'|'+L].iou;
   const info=e[1]<=0&&e[2]>=0?'구간이 0을 포함해 우열을 단정하기 어렵습니다.':'같은 91장을 짝지어 10,000회 재표집했습니다.';
   const l=esc(tools[L].name),r=esc(tools[R].name);
   const same=R===winner&&L!==winner;
   const evidence='<p class="pairnum"><b>'+r+'</b>의 재현율이 더 높은 경우 <strong>'+counts.wins+'장</strong> · 동률 '+counts.ties+'장 · '+l+' 우세 '+counts.losses+'장</p><div class="bar" role="img" aria-label="결함 주석 91장의 재현율 방향 비교"><i style="width:'+(100*counts.wins/91)+'%"></i><i style="width:'+(100*counts.ties/91)+'%"></i><i style="width:'+(100*counts.losses/91)+'%"></i></div>'+
-   '<p class="fine">'+r+' − '+l+' 평균 재현율 차이 <b>'+pp(e[0])+'</b> · 탐색적 대응 95% 구간 '+pp(e[1])+' ~ '+pp(e[2])+'. '+info+' 왼쪽에서 오른쪽으로 바꾸면 누락이 해소된 사례 '+counts.recovered.length+'장, 새 누락 '+counts.lost.length+'장.</p>';
+   '<p class="fine">'+r+' − '+l+' 평균 재현율 차이 <b>'+pp(e[0])+'</b> · 탐색적 대응 95% 구간 '+pp(e[1])+' ~ '+pp(e[2])+'. '+info+' 왼쪽에서 오른쪽으로 바꾸면 누락이 해소된 사례 '+counts.recovered.length+'장, 새 누락 '+counts.lost.length+'장.</p>'+
+   '<p class="fine">평균 IoU 차이 '+(iou[0]>0?'+':'')+iou[0].toFixed(4)+' · 탐색적 대응 95% 구간 '+iou[1].toFixed(4)+' ~ '+iou[2].toFixed(4)+(iou[1]<=0&&iou[2]>=0?' · 0을 포함하므로 우열을 단정하기 어렵습니다.':'.')+'</p>';
   pair='<section class="pair" id="pair"><div class="pairtext"><p class="kicker">같은 영상 · 다른 결과</p><h2>검출 영역을 대조하세요</h2>'+focusSelect+
   '<p class="inspect">'+focusLink+'　'+rankText(chosen)+' · 4주 언급 '+chosen.mentions_4w+'/'+chosen.trials_4w+'<br>'+focusNote+'</p>'+markNow+
   '<p class="small">'+(!focusTested?'선택한 도구의 마스크가 없어 '+l+'로 비교합니다. ':'')+(same?'왼쪽은 비교 대상, 오른쪽은 추천 조건입니다.':'아래 두 조건은 비교용입니다. 위의 추천 결과를 확인하세요.')+'</p>'+evidence+'</div>'+
@@ -107,7 +116,7 @@ export function render(rank,db,state,mode='offline'){
  const sampleFile=db.examples[state.sample];
  const trial='<a class="trial" download="Carinthia-S_'+pad(state.sample)+'_'+(keep?'480':'120')+'.png" href="data:image/png;base64,'+(keep?sampleFile.background:sampleFile.input)+'">실험용 '+(keep?'480':'120')+'px 입력 '+pad(state.sample)+'번 받기 ↓</a>';
  const preset=winner==='rawtherapee-2'?'<p class="fine">RawTherapee 5.13 크기 조절 프로필입니다. 별도 복사본에 적용하고 8비트 PNG로 내보내세요.</p><button class="profile" data-act="profile">실험 설정 파일 열기 · resize.pp3</button>':'';
- const bottom='<section id="steps"><div><p class="kicker">실험 작업표　/　'+codec+'</p><h2>'+esc(out.title)+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">작업표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
- '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 '+total+'개 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
+ const bottom='<section id="steps"><div><p class="kicker">실험 작업표　/　'+codec+'</p><h2>'+esc(out.title)+(methodName[winner]?' · '+methodName[winner]:'')+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">작업표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
+ '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 '+total+'개 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 34장에서 오경보 0건의 상한은 8.43%, 1건은 13.21%입니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>도구별 설정 한 가지를 비교했습니다. Canva는 작업 기록으로 출처를 확인했고 별도 인증은 없습니다. PDF 경유 결과는 PNG 직접 업로드와 다를 수 있습니다. 테두리 4px 제외 시 106장은 1px 옮긴 대조의 상관이 높았지만 8px 제외 시 125장 모두 원래 위치가 최적이었습니다. 채점에는 이동 전 출력을 사용했습니다. 통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
  return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+pair+table+bottom;
 }
