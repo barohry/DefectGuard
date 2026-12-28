@@ -12,7 +12,7 @@ assert.ok(root.protocol==='https:'&&!root.username&&!root.password&&!root.search
 assert.ok(/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(root.pathname)&&!root.hostname.endsWith('.invalid'));
 const folder=resolve(target),base=root.pathname;
 assert.ok(!existsSync(folder)||!readdirSync(folder).length,'Use an empty destination');
-execFileSync(process.execPath,[fileURLToPath(new URL('build.mjs',import.meta.url)),'--check']);
+execFileSync(process.execPath,[fileURLToPath(new URL('build.mjs',import.meta.url)),'--check',...(process.argv.includes('--weekly')?['--weekly']:[])]);
 const edition=JSON.parse(readFileSync(new URL('edition.json',import.meta.url)));
 const pages=['index.html',...edition.candidates.filter(c=>c.calculated_rank>=1&&c.calculated_rank<=10).map(c=>'tools/'+c.slug+'/index.html')];
 assert.equal(new Set(pages).size,11);
@@ -24,8 +24,9 @@ function put(path,data){
 // and the downloadable example uses data:. Neither requires HTTP connections.
 const policy="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 const csp='<meta http-equiv="Content-Security-Policy" content="'+policy+'">';
-const notice='GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
-for(const path of [...pages,'app-v141.css','app-v141.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
+const weekly=process.argv.includes('--weekly')?JSON.parse(readFileSync(new URL('.weekly.json',import.meta.url))):null;
+const notice=weekly?'GenRank API 주간판 · '+weekly.week+' 측정 주':'GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
+for(const path of [...pages,'app-v150.css','app-v150.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
  const bytes=readFileSync(join(source,path));
  if(path.endsWith('.png')){put(path,bytes);continue}
  let html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
@@ -35,7 +36,7 @@ for(const path of [...pages,'app-v141.css','app-v141.js',...Array.from({length:5
  assert.ok(!html.includes('defectguard.invalid'));
  if(path.endsWith('.html')){
   html=html.replace('<meta charset="utf-8">','$&'+csp)
-   .replace('API 저장본 · '+edition.week+' 측정 주',notice);
+   .replace('API 저장본 · '+(weekly?.week||edition.week)+' 측정 주',notice);
   assert.ok(html.includes(csp)&&html.includes(notice),'Missing snapshot policy or date');
   assert.ok(html.includes('rel="canonical" href="'+paths[pages.indexOf(path)]+'"')&&html.includes('data-refresh="off"'));
   for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){

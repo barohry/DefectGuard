@@ -6,9 +6,16 @@ import {render} from './render.mjs';
 export function start(db,mode,focus){
  const $=id=>document.getElementById(id),root=$('root'),status=$('status'),note=$('notice');
  const edition=getRanks(db.edition,Date.parse(db.edition.week+'T00:00:00Z'));
- let rank=edition,state={...initial,focus},timer,serial=0;
+ const weekly=db.weekly;
+ let rank=weekly?{...edition,week:weekly.week,status:'weekly_snapshot',rows:weekly.rows,ranked:weekly.rows.filter(r=>r.rank!=null).length,rank_source:weekly.source}:edition;
+ let state={...initial,focus},timer,serial=0;
  let privateActive=false;
  if(mode!=='web'||document.body.dataset.refresh==='off')status.textContent='GenRank API 고정판 · '+edition.week+' · 자동 갱신 없음 · 링크의 현재 순위와 다를 수 있음';
+ if(weekly){
+  const days=(Date.now()-Date.parse(weekly.week+'T00:00:00+09:00'))/86400000;
+  status.textContent='GenRank API 주간판 · '+weekly.week+' 측정 주'+(days>=7?' · 이전 주 자료, 새 측정 대기':'');
+  if(!rank.rows.some(x=>x.slug===focus))state.focus='auto';
+ }
  const memoryKey='defectguard.picker.v1';
  const hasFocus=f=>f==='auto'||rank.rows.some(r=>r.slug===f);
  const notify=s=>{note.hidden=false;note.textContent=s;clearTimeout(timer);timer=setTimeout(()=>note.hidden=true,4500)};
@@ -127,9 +134,9 @@ export function start(db,mode,focus){
      rank=next;update();status.textContent=(rank.status==='live'?'API 갱신':'API 캐시')+' · '+rank.week+' 측정 주';
    }catch(err){
      if(id!==serial)return;
-     rank=edition;update();
+     update();
      const why=ctrl.signal.aborted?'응답 시간 초과':['API 응답 지연 또는 연결 오류','응답이 비어 있거나 오래됨','순위 근거 불충분'].includes(err.message)?err.message:'연결 실패';
-     status.textContent=why+' · '+edition.week+' 저장본 사용';
+     status.textContent=why+' · '+rank.week+' 저장본 사용';
    }finally{clearTimeout(alarm);if(id===serial)$('reload').disabled=false}
  }
  $('home').addEventListener('click',()=>{state={...initial};update();window.scrollTo(0,0)});

@@ -26,3 +26,5 @@ dialog{width:min(720px,95vw);max-height:90vh;background:#f8f8f3;color:#172723;bo
 .local-lock{margin:0 0 18px;padding:12px 15px;background:#deeee7;border-left:4px solid #146959;font-size:.95rem}
 .verdict .web-alert{color:#ffe49a;font-weight:700}
 .verdict .why{line-height:1.5}
+
+.weekly{padding:16px 0;border-bottom:1px solid var(--stroke);font-size: .96rem}.weekly summary{cursor:pointer;font-weight:700;color:var(--teal)}.weekly li{padding:.3rem 0}

@@ -71,7 +71,7 @@ export function render(rank,db,state,mode='offline'){
  const blocked=checks.find(x=>x.slug==='gimp-2'&&!x.excluded&&!x.item.demo_pass);
  const sensitivity=blocked&&!jpeg&&!keep&&blocked.item.empty_false_alarm===1&&blocked.item.fp_ids[0]===103;
  const caution=sensitivity?'<p class="why">GIMP 재현율 '+pct(blocked.item.recall)+' · 103번에서 오경보 1건. 단측 95% 상한 '+pct(blocked.item.empty_fp_upper95)+'로 10%를 넘었습니다. 빈 주석 34장에서는 0건만 통과합니다.</p>':'';
- const counterfactual=sensitivity&&scope===3&&goal==='recall'&&winner!=='gimp-2'?'<p class="why">103번을 빼면 0/33장으로 GIMP가 추천됩니다. 실제 결과에는 103번을 포함했습니다.</p>':'';
+ const counterfactual=sensitivity&&goal==='recall'&&checks.every(x=>x.excluded||!x.item.demo_pass||x.item.recall<blocked.item.recall)?'<p class="why">103번을 빼면 0/33장으로 GIMP가 추천됩니다. 실제 결과에는 103번을 포함했습니다.</p>':'';
  const privacy=state.localOnly?'<p class="local-lock" role="status">개인 파일 보호 중 · 로컬 도구만 추천합니다. 웹 도구는 공개 사례 비교용입니다. 파일 점검을 비우면 제한이 풀립니다.</p>':'';
  const externalAlert=isExternal(winner)?'<p class="why web-alert">웹 도구는 공개 자료로만 시험하세요. 개인·사내 SEM을 외부 사이트에 올리지 마세요.</p>':'';
  const validity='<p class="why">단일 검출기 · 학습·평가 분리 기록은 있지만 원본 전체의 중복을 재확인하지 못했습니다. 현장 판정은 보류합니다.</p>';
@@ -79,6 +79,17 @@ export function render(rank,db,state,mode='offline'){
  const focusNote=focusTested?(tools[chosen.slug][codec].demo_pass?'집계 기준 통과':'집계 기준 미달')+' · 평균 재현율 '+pct(tools[chosen.slug][codec].recall)+' · 오경보 '+tools[chosen.slug][codec].empty_false_alarm+'/34'+(unavailable(state,chosen.slug)?' · 사용 제외':'')+(!chosen.rank||chosen.rank>scope?' · 추천 범위 밖':''):'미검증 · 선정 대상에서 제외합니다. 실패로 세지 않습니다.';
  const focusSelect='<select id="focus" aria-label="확인할 AI 추천 도구">'+opt('auto','측정 주 1위와 비교',state.focus)+rank.rows.map(x=>opt(x.slug,rankText(x)+'　'+x.name,state.focus)).join('')+'</select>';
  const title=state.focus==='auto'?'AI 1위, SEM에서도 1위일까?':esc(chosen.name)+'로 SEM을 확대해도 될까요?';
+ const reference=db.edition.candidates;
+ const reasons=[3,5,10].map(n=>{
+  const prior=decide({...rank,rows:reference.map(t=>({...t,rank:t.calculated_rank})).sort((a,b)=>(a.rank??999)-(b.rank??999))},measure,{...state,scope:n});
+  const next=decide(rank,measure,{...state,scope:n});
+  const label=x=>x.recommendation?.name||'보류';
+  const moved=reference.filter(x=>x.calculated_rank&&x.calculated_rank<=n&&!next.candidates.some(t=>t.slug===x.slug));
+  const entered=next.candidates.filter(x=>!reference.some(t=>t.slug===x.slug&&t.calculated_rank&&t.calculated_rank<=n));
+  return '<li><b>상위 '+n+'개</b>　'+esc(label(prior))+' → '+esc(label(next))+' · '+(prior.winner===next.winner?'유지':'변경')+
+   (entered.length?' · 진입 '+entered.map(t=>esc(t.name)).join(', '):'')+(moved.length?' · 이탈 '+moved.map(t=>esc(t.name)).join(', '):'')+'</li>';
+ }).join('');
+ const delta='<details class="weekly"><summary>추천 변화 확인　'+db.edition.week+' 기준판과 '+rank.week+' 측정 주 비교</summary><p>현재 선택 조건을 두 순위에 똑같이 적용했습니다. SEM 실험값은 동일합니다. '+(db.edition.week===rank.week?'같은 측정 주입니다. 새 주의 변화는 아직 알 수 없습니다.':'측정 주가 바뀌어도 검증한 설정만 추천합니다.')+'</p><ul>'+reasons+'</ul></details>';
  const mast='<section class="intro"><div><p class="kicker">SEM &nbsp; / &nbsp; 전처리 선택기</p><h1>'+title+'</h1><p>주사전자현미경(SEM) 사진을 저장하기 전, AI가 추천한 편집 도구의 설정별 검출 결과를 비교하세요.</p></div><div class="by">'+markNow+'<br>무료 사진 편집 질문 한 건 · '+(rank.rank_source==='calculated'?'API 이력 기반 상위 10개':'질문 종합 순위')+'</div></section>';
  const form='<div class="form">'+privacy+choices+'<div class="under">'+topMessage+'</div><details id="toolbox"><summary>사용 가능 도구 '+toolKeys.filter(k=>!unavailable(state,k)).length+'/'+total+' 선택</summary><div class="tools">'+avail+'</div></details></div>';
  const summary='<div class="verdict"><p class="kicker">'+resultLabel+'　/　'+benefit+'</p><h2>'+headline+'</h2><p class="finding">' +finding+'</p>'+externalAlert+caution+counterfactual+validity+'<div class="minis">'+(row?markNow:'')+extra+'</div><div class="actions">'+(jpeg?'<button class="cta" data-k="codec" data-v="PNG">PNG로 다시 비교</button>':reason==='none'?'<button class="cta" data-act="reset">전체 조건 초기화</button>':'<a href="#steps" class="cta">처리 순서 보기</a>')+'<button data-act="txt">작업표 저장</button></div></div>';
@@ -118,5 +129,5 @@ export function render(rank,db,state,mode='offline'){
  const preset=winner==='rawtherapee-2'?'<p class="fine">RawTherapee 5.13 크기 조절 프로필입니다. 별도 복사본에 적용하고 8비트 PNG로 내보내세요.</p><button class="profile" data-act="profile">실험 설정 파일 열기 · resize.pp3</button>':'';
  const bottom='<section id="steps"><div><p class="kicker">실험 작업표　/　'+codec+'</p><h2>'+esc(out.title)+(methodName[winner]?' · '+methodName[winner]:'')+'</h2>'+checklist+preset+trial+'<p class="fine">사내 원본을 외부 편집기로 보내지 마세요. 실험용 복사본으로 먼저 확인하세요.</p><div class="actions"><button class="cta" data-act="txt">작업표 저장</button><button data-act="copy">복사</button><button data-act="save">조건 기억</button><button data-act="restore">불러오기</button></div></div>'+
  '<div class="method"><h3>실험 범위와 판단 기준</h3><p>Carinthia-S 공개 SEM 125장을 480×480에서 120×120으로 축소한 뒤 '+total+'개 도구로 되돌렸습니다. JPEG-30은 PNG에 공통으로 적용한 재압축입니다.</p><p>평균 재현율 85% 이상, 평균 IoU 0.65 이상, 빈 주석 오경보율과 그 단측 95% 상한 모두 10% 이하인 설정만 통과합니다. 34장에서 오경보 0건의 상한은 8.43%, 1건은 13.21%입니다. 재현율은 정답 영역 중 검출한 비율, IoU는 정답과 예측이 겹치는 면적을 두 영역의 합집합으로 나눈 값입니다.</p><p>도구별 설정 한 가지를 비교했습니다. Canva는 작업 기록으로 출처를 확인했고 별도 인증은 없습니다. PDF 경유 결과는 PNG 직접 업로드와 다를 수 있습니다. 테두리 4px 제외 시 106장은 1px 옮긴 대조의 상관이 높았지만 8px 제외 시 125장 모두 원래 위치가 최적이었습니다. 채점에는 이동 전 출력을 사용했습니다. 통과한 조건 중 우선 지표를 비교합니다. 동점일 때 IoU, 그다음 질문 순위를 사용합니다. AI 노출 순위는 도구의 품질 평가가 아닙니다.</p><p>이 표본의 관측값입니다. 실제 저해상도 촬영 복원, 치수 측정, 타 공정 적합성은 검증하지 않았습니다. <b>현장 자동 판정은 보류합니다.</b></p></div></section>';
- return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+pair+table+bottom;
+ return mast+'<section class="decision" id="choose">'+form+summary+'</section>'+delta+pair+table+bottom;
 }

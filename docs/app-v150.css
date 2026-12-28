@@ -27,6 +27,8 @@ dialog{width:min(720px,95vw);max-height:90vh;background:#f8f8f3;color:#172723;bo
 .verdict .web-alert{color:#ffe49a;font-weight:700}
 .verdict .why{line-height:1.5}
 
+.weekly{padding:16px 0;border-bottom:1px solid var(--stroke);font-size: .96rem}.weekly summary{cursor:pointer;font-weight:700;color:var(--teal)}.weekly li{padding:.3rem 0}
+
 #dg-local{width:min(1160px,92%);margin:10px auto 0;padding:8px 0;border-bottom:1px solid var(--stroke);font-size:15px}
 #dg-local[open]{padding-bottom:18px}
 #dg-local summary{font-size:16px;padding:4px 0}
