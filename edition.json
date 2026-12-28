@@ -1,0 +1,251 @@
+{
+  "source": "GenRank.com",
+  "question_slug": "free-photo-editing-programs-ko",
+  "week": "2026-12-27",
+  "status": "verified_snapshot",
+  "comparison": "PARTIAL",
+  "comparison_complete": true,
+  "score_check": {
+    "scope": "history_top_10",
+    "method": "v7.3"
+  },
+  "stats": {
+    "ok": 6,
+    "models": 6,
+    "empty": 0,
+    "failed": 0,
+    "history_model_points": 240
+  },
+  "candidates": [
+    {
+      "name": "Photopea",
+      "slug": "photopea-2",
+      "mentions": 6,
+      "mentions_4w": 24,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 1,
+      "calculated_score": 81.20695108
+    },
+    {
+      "name": "GIMP",
+      "slug": "gimp-2",
+      "mentions": 6,
+      "mentions_4w": 23,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 2,
+      "calculated_score": 73.22741915
+    },
+    {
+      "name": "캔바 (Canva)",
+      "slug": "캔바-canva",
+      "mentions": 4,
+      "mentions_4w": 14,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 3,
+      "calculated_score": 40.06884976
+    },
+    {
+      "name": "Darktable",
+      "slug": "darktable-2",
+      "mentions": 4,
+      "mentions_4w": 11,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 4,
+      "calculated_score": 31.5877634
+    },
+    {
+      "name": "스냅시드",
+      "slug": "스냅시드",
+      "mentions": 2,
+      "mentions_4w": 8,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 5,
+      "calculated_score": 26.16137091
+    },
+    {
+      "name": "Affinity Suite",
+      "slug": "affinity-suite-2",
+      "mentions": 1,
+      "mentions_4w": 5,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 6,
+      "calculated_score": 25.25
+    },
+    {
+      "name": "PhotoScape X",
+      "slug": "photoscape-x-2",
+      "mentions": 4,
+      "mentions_4w": 10,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 7,
+      "calculated_score": 23.80952543
+    },
+    {
+      "name": "Pixlr",
+      "slug": "pixlr-2",
+      "mentions": 3,
+      "mentions_4w": 9,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 8,
+      "calculated_score": 22.34228135
+    },
+    {
+      "name": "RawTherapee",
+      "slug": "rawtherapee-2",
+      "mentions": 2,
+      "mentions_4w": 6,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 9,
+      "calculated_score": 15.91758352
+    },
+    {
+      "name": "Paint.NET",
+      "slug": "paint-net-2",
+      "mentions": 2,
+      "mentions_4w": 6,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": 10,
+      "calculated_score": 14.09854169
+    },
+    {
+      "name": "픽스아트",
+      "slug": "픽스아트",
+      "mentions": 1,
+      "mentions_4w": 3,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Adobe Express",
+      "slug": "adobe-express-2",
+      "mentions": 1,
+      "mentions_4w": 3,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Adobe Firefly",
+      "slug": "adobe-firefly-2",
+      "mentions": 1,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "AIGAZOU",
+      "slug": "aigazou",
+      "mentions": 1,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Krita",
+      "slug": "krita-2",
+      "mentions": 1,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Photocraft",
+      "slug": "photocraft",
+      "mentions": 1,
+      "mentions_4w": 4,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "PhotoScape",
+      "slug": "photoscape",
+      "mentions": 1,
+      "mentions_4w": 3,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "구글 포토",
+      "slug": "구글-포토",
+      "mentions": 0,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "알씨",
+      "slug": "알씨",
+      "mentions": 0,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Photoroom",
+      "slug": "photoroom",
+      "mentions": 0,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Pixlr X",
+      "slug": "pixlr-x",
+      "mentions": 0,
+      "mentions_4w": 2,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "Studio",
+      "slug": "studio-3",
+      "mentions": 0,
+      "mentions_4w": 1,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    },
+    {
+      "name": "YouCam Perfect",
+      "slug": "youcam-perfect",
+      "mentions": 0,
+      "mentions_4w": 2,
+      "trials_4w": 24,
+      "rank": null,
+      "calculated_rank": null,
+      "calculated_score": null
+    }
+  ]
+}

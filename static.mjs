@@ -1,0 +1,45 @@
+// Prepare a snapshot-only host, including project Pages mounted below the origin.
+// node static.mjs https://example.org/DefectGuard/ <new-or-empty-directory>
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {resolve,dirname,join} from 'node:path';
+import {mkdirSync,existsSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const [site,target]=process.argv.slice(2);
+const source=fileURLToPath(new URL('public/',import.meta.url));
+const root=new URL(site);
+assert.ok(root.protocol==='https:'&&!root.username&&!root.password&&!root.search&&!root.hash);
+assert.ok(/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(root.pathname)&&!root.hostname.endsWith('.invalid'));
+const folder=resolve(target),base=root.pathname;
+assert.ok(!existsSync(folder)||!readdirSync(folder).length,'Use an empty destination');
+execFileSync(process.execPath,[fileURLToPath(new URL('build.mjs',import.meta.url)),'--check']);
+const edition=JSON.parse(readFileSync(new URL('edition.json',import.meta.url)));
+const pages=['index.html',...edition.candidates.filter(c=>c.calculated_rank>=1&&c.calculated_rank<=10).map(c=>'tools/'+c.slug+'/index.html')];
+assert.equal(new Set(pages).size,11);
+const paths=pages.map(p=>new URL(p.replace(/index\.html$/,''),root).href);
+function put(path,data){
+ const p=join(folder,path);mkdirSync(dirname(p),{recursive:true});writeFileSync(p,data,{flag:'wx'});
+}
+for(const path of [...pages,'app-v130.css','app-v130.js',...Array.from({length:5},(_,i)=>'sample-'+i+'.png')]){
+ const bytes=readFileSync(join(source,path));
+ if(path.endsWith('.png')){put(path,bytes);continue}
+ const html=bytes.toString().replaceAll('https://defectguard.invalid/',root.href)
+   .replaceAll('href="/tools/','href="'+base+'tools/').replaceAll('href="/app-','href="'+base+'app-')
+   .replaceAll('src="/app-','src="'+base+'app-').replaceAll('href="/"','href="'+base+'"')
+   .replace('<body data-mode="web"','<body data-mode="web" data-refresh="off"')
+   .replace('API 저장본 · ','API 고정판 · ');
+ assert.ok(!html.includes('defectguard.invalid'));
+ if(path.endsWith('.html')){
+  assert.ok(html.includes('rel="canonical" href="'+paths[pages.indexOf(path)]+'"')&&html.includes('data-refresh="off"'));
+  for(const [,url] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)){
+   assert.ok(url.startsWith(base),url);
+   const file=decodeURIComponent(url.slice(base.length))+(url.endsWith('/')?'index.html':'');
+   assert.ok(existsSync(join(source,file)),url);
+  }
+ }
+ put(path,html);
+}
+put('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(p=>'<url><loc>'+p+'</loc></url>').join('\n')+'\n</urlset>\n');
+put('robots.txt','User-agent: *\nAllow: '+base+'\nSitemap: '+root.href+'sitemap.xml\n');
+put('.nojekyll','');
+console.log('Verified 11 canonical routes, 5 images, styles, scripts and sitemap',root.href);

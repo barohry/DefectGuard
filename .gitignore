@@ -1,0 +1,11 @@
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
+wrangler.toml
+__pycache__/
+.private/
+*.log
+test-results/
+playwright-report/
+.DS_Store

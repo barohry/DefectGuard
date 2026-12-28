@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /DefectGuard/
+Sitemap: https://barohry.github.io/DefectGuard/sitemap.xml
