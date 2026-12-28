@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const read=(n)=>fs.readFileSync(path.join(__dirname,n),'utf8');
-const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v210.html')).href;
+const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v220.html')).href;
 async function test(b){
  const errors=[];
  const page=async w=>{const p=await b.newPage({acceptDownloads:true,viewport:{width:w,height:864}});p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(4000);return p};

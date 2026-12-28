@@ -77,7 +77,7 @@ export function checklist(rank,e,state,out,validation){
  const release=validation?releaseDecision(validation,out):'추천 보류 · 추가 검증 자료 없음';
  const rows=out.checks.map(r=>[r.rank+'위',r.name,pct(r.item.recall),'누락 '+r.item.misses+'/91','오경보 '+r.item.empty_false_alarm+'/34',
    '상한 '+pct(r.item.empty_fp_upper95),r.item.demo_pass?'집계 통과':'미달',r.excluded?'선택 제외':''].join('   '));
- return [release,'현장 판정 보류 · 아래는 기존 실험의 수치와 재현 절차입니다.','DefectGuard 2.1.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
+ return [release,'현장 판정 보류 · 아래는 기존 실험의 수치와 재현 절차입니다.','DefectGuard 2.2.0  |  SEM 전처리 실험 기록',rank.week+' 측정 주 · 출처 GenRank.com '+rank.source_url,
  '일반 사진 편집 질문 · '+(rank.rank_source==='calculated'?'API 이력으로 복원한 상위 10개':'질문 종합 순위')+' · '+rank.status,
  '우선 기준 '+metrics[state.goal]+' / 상위 '+state.scope+'개 / '+state.codec+' / '+(state.input==='original'?'원본 있음':'120×120 축소본'),
  '확인 도구 '+out.chosen.name+' · '+(out.focusTested?'실측 있음':'미검증'),

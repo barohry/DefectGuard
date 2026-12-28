@@ -1,7 +1,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}=require('node:url');
 (async()=>{
- const {makePlan,toCSV}=await import('./verify.mjs');
+ const {makePlan,toCSV,lotDemo}=await import('./verify.mjs');
  const dir=fs.mkdtempSync(require('node:path').join(process.cwd(),'../download-'));
  const b=await chromium.launch({downloadsPath:dir,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined});
  try{
@@ -10,7 +10,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
   const errors=[],requests=[];
   p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith('file:')&&!r.url().startsWith('blob:'))requests.push(r.url())});
   p.setDefaultTimeout(4500);
-  await p.goto(pathToFileURL(process.cwd()+'/DefectGuard_Picker_v210.html').href);
+  await p.goto(pathToFileURL(process.cwd()+'/DefectGuard_Picker_v220.html').href);
   await p.locator('.v-jump').press('Enter');
   assert.equal(await p.evaluate(()=>location.hash),'#dg-verify');
   assert.equal(await p.locator('#v-tool option').count(),10);
@@ -36,6 +36,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
   await fit();
   const csv=toCSV(makePlan('2026-12-20','이전-도구')).replaceAll(',N,,',',N,0,0').replaceAll(',D,,',',D,1,1');
   const input=buffer=>p.setInputFiles('#v-file',{name:'case.csv',mimeType:'text/csv',buffer:Buffer.from(buffer)});
+  await p.selectOption('#v-unit','lot');
+  assert.match(await p.innerText('#v-total'),/276/);
+  await p.fill('#v-shots','0');assert.ok(await p.isDisabled('#v-blank'));
+  await p.fill('#v-shots','3');assert.ok((await save('#v-blank')).includes('N0046-03,N,,,'));
+  await p.locator('#v-lotdemo').press('Enter');
+  assert.match(await result(),/모의 예제/);assert.match(await result(),/4\/138장/);await fit();
+  assert.match(await save('#v-save'),/2\/46로트/);
+  await p.click('#v-reset');
+  await input(lotDemo('2026-12-27'));await p.locator('#v-result').filter({hasText:'2/46로트'}).waitFor();
   await input(csv);
   await p.getByText('계획한 기준 충족',{exact:true}).waitFor();
   assert.match(await save('#v-save'),/이전-도구/);

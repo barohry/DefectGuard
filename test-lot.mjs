@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {judge,lotDemo,makePlan,toCSV} from './verify.mjs';
+const week='2026-12-27',csv=lotDemo(week), [head,...lines]=csv.split('\n');
+const result=judge(csv);
+assert.equal(result.verdict,'이 도구 설정 보류');
+assert.deepEqual(result.metrics.map(m=>[m.n,m.original,m.processed,m.added]),[[46,0,2,2],[46,0,0,0]]);
+assert.deepEqual(judge([head,...lines.slice().reverse()].join('\n')),result);
+for(const bad of [csv.replace('LN0001','ln0002'),csv.replace('LN0001','A'),csv.replace('LN0001','LD0001'),csv.replace('LN0001','=1'),csv.replace('-01,','-04,'),csv.replace('-01,','-02,'),csv.replace(',lot_id',''),csv.replace('DG22L','DG21'),csv.slice(0,csv.lastIndexOf('\n')),toCSV(result.plan)])assert.throws(()=>judge(bad));
+assert.throws(()=>makePlan(week,'tool',10,10,46,46,21));
+const d=judge(csv.replace('LD0001,1,1','LD0001,0,1').replaceAll('LD0002,1,1','LD0002,1,0')).metrics[1];
+assert.deepEqual([d.original,d.processed,d.recovered,d.added],[1,1,1,1]);
+for(const n of [28,29,46])assert.equal(makePlan(week,'tool',10,10,n,n,3).limits[0],n===28?-1:n===29?0:1);
+console.log('PASS lot plans, permutation, invalid aliases, paired counts, independent sample caps');

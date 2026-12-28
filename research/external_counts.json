@@ -1,0 +1,38 @@
+{
+  "all": {
+    "normal": {
+      "n": 186,
+      "alarm": 186,
+      "mask": 186
+    },
+    "defect": {
+      "n": 328,
+      "alarm": 328,
+      "mask": 328
+    }
+  },
+  "unique": {
+    "normal": {
+      "n": 186,
+      "alarm": 186,
+      "mask": 186
+    },
+    "defect": {
+      "n": 328,
+      "alarm": 328,
+      "mask": 328
+    }
+  },
+  "strict": {
+    "normal": {
+      "n": 181,
+      "alarm": 181,
+      "mask": 181
+    },
+    "defect": {
+      "n": 322,
+      "alarm": 322,
+      "mask": 322
+    }
+  }
+}
