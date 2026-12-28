@@ -36,7 +36,7 @@ import {initial,decide,checklist} from './engine.mjs';
 import {getRanks} from './ranks.mjs';
 const rank=getRanks(read('edition'),Date.parse('2026-12-28')),m=read('measurements');
 assert.match(checklist(rank,m,initial,decide(rank,m,initial),v),/^추천 보류/);
-for(const path of ['public/index.html','DefectGuard_Picker_v200.html']){
+for(const path of ['public/index.html','DefectGuard_Picker_v210.html']){
  const html=readFileSync(path,'utf8');
  assert.match(html,/<h2>추천 보류 · 기존 RawTherapee/);
  assert.match(html,/<summary>추천 보류 · 기존 후보 변화/);

@@ -1,3 +1,4 @@
+import {startVerify} from './verify.mjs';
 import {releaseDecision} from './reliability.mjs';
 import {startDiagnosis} from './diagnosis.mjs';
 import {getRanks} from './ranks.mjs';
@@ -17,6 +18,7 @@ export function start(db,mode,focus){
   status.textContent='GenRank API 주간판 · '+weekly.week+' 측정 주'+(days>=7?' · 이전 주 자료, 새 측정 대기':'');
   if(!rank.rows.some(x=>x.slug===focus))state.focus='auto';
  }
+ const refreshVerify=startVerify(db,rank,download);
  const memoryKey='defectguard.picker.v1';
  const hasFocus=f=>f==='auto'||rank.rows.some(r=>r.slug===f);
  const notify=s=>{note.hidden=false;note.textContent=s;clearTimeout(timer);timer=setTimeout(()=>note.hidden=true,4500)};
@@ -50,18 +52,22 @@ export function start(db,mode,focus){
    attr.act?Array.from(root.querySelectorAll('[data-act]')).filter(n=>n.dataset.act===attr.act)[same]:null;
   target?.focus({preventScroll:true});
   paint();
-  const o=outcome();$('spoken').textContent=o.title+' · '+state.codec;
+  const o=outcome();$('spoken').textContent=releaseDecision(db.validation,o)+' · 기존 실험 결과 '+o.title+' · '+state.codec;
  }
  let blobUrl=null;
- function download(mime,kind,ext,text){
+ function download(mime,kind,ext,text,filename){
   const a=$('download'),dialog=$('output');
   if(blobUrl)URL.revokeObjectURL(blobUrl);
   blobUrl=URL.createObjectURL(new Blob([ext==='pp3'?'':'\uFEFF',text],{type:mime+';charset=utf-8'}));
-  a.href=blobUrl;a.download=ext==='pp3'?'resize.pp3':'DefectGuard_'+rank.week+'_'+state.codec+'_'+kind+'.'+ext;
-  $('outtitle').textContent=ext==='pp3'?'RawTherapee 5.13 · resize.pp3':ext==='txt'?'SEM 처리 작업표':'125장 측정값 · CSV';
+  a.href=blobUrl;a.download=filename?filename:ext==='pp3'?'resize.pp3':'DefectGuard_'+rank.week+'_'+state.codec+'_'+kind+'.'+ext;
+  $('outtitle').textContent=filename?(kind==='plan'?'개인 검증 시험지 · CSV':'개인 검증 결과 · TXT'):ext==='pp3'?'RawTherapee 5.13 · resize.pp3':ext==='txt'?'SEM 처리 작업표':'125장 측정값 · CSV';
   $('payload').value=text;$('copypayload').textContent='내용 복사';
   if(!dialog.open)dialog.showModal();
  }
+ $('output').addEventListener('close',()=>{
+  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+  $('download').removeAttribute('href');$('payload').value='';
+ });
  $('dismiss').onclick=()=>$('output').close();
  $('selectall').onclick=()=>{$('payload').focus();$('payload').select()};
  $('copypayload').onclick=async()=>{
@@ -134,7 +140,7 @@ export function start(db,mode,focus){
      if(!['live','cached'].includes(data.status)||!data.candidates?.length)throw Error('응답이 비어 있거나 오래됨');
      const next=getRanks(data);if(!next.ok)throw Error('순위 근거 불충분');
      if(id!==serial)return;
-     rank=next;update();status.textContent=(rank.status==='live'?'API 갱신':'API 캐시')+' · '+rank.week+' 측정 주';
+     rank=next;refreshVerify(rank);update();status.textContent=(rank.status==='live'?'API 갱신':'API 캐시')+' · '+rank.week+' 측정 주';
    }catch(err){
      if(id!==serial)return;
      update();

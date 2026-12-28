@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const read=(n)=>fs.readFileSync(path.join(__dirname,n),'utf8');
-const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v200.html')).href;
+const base=pathToFileURL(path.join(__dirname,'DefectGuard_Picker_v210.html')).href;
 async function test(b){
  const errors=[];
  const page=async w=>{const p=await b.newPage({acceptDownloads:true,viewport:{width:w,height:864}});p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(4000);return p};
@@ -39,7 +39,7 @@ async function test(b){
   assert.ok(await pixels());await p.locator('[data-act=mask]').click();assert.ok(!await pixels());
   await p.selectOption('#sample','114');await p.locator('[data-act=mask]').click();assert.ok(await pixels());
   await click('scope',3);assert.match(await found(),/Canva/);assert.match(await p.locator('.finding').innerText(),/같은 6장/);
-  await click('scope',5);assert.match(await found(),/Darktable/);
+  await click('scope',5);assert.match(await found(),/Darktable/);assert.match(await p.locator('#spoken').textContent(),/^추천 보류.*Darktable/);
   await click('scope',10);await click('goal','rmse');assert.match(await found(),/Photopea/);
   await click('goal','boundary_mae');assert.match(await found(),/RawTherapee/);
   await click('goal','recall');await click('input','original');assert.match(await found(),/원본 크기 유지/);
