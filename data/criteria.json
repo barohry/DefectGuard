@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "lockedAt": null,
+  "lockedAt": "2026-12-29T11:38:13+09:00",
   "tasks": {
     "batch-resize": {
       "metric": "batch",

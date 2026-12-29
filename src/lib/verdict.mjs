@@ -13,17 +13,18 @@ export function outcome(trials,c){
  if(trials.length!==n||trials.some(t=>t.status!=='done'))return 'untested';
  if(batch){
   const t=trials[0];
-  if(![t.seconds,t.completed,t.specOK,t.lightOK].every(v=>Number.isFinite(v)&&v>=0)||typeof t.sameSettings!=='boolean')return 'untested';
-  return t.seconds<=c.maxSeconds&&t.completed===c.images&&t.specOK===c.images&&t.lightOK===c.images&&t.sameSettings?'pass':'fail';
+  if(![t.seconds,t.completed,t.specOK,t.lightOK,t.clipOK].every(v=>Number.isFinite(v)&&v>=0)||typeof t.matchingOK!=='boolean'||typeof t.sameSettings!=='boolean')return 'untested';
+  return t.seconds<=c.maxSeconds&&t.completed===c.images&&t.specOK===c.images&&t.lightOK===c.images&&t.clipOK===c.images&&t.matchingOK&&t.sameSettings?'pass':'fail';
  }
  if(c.metric!=='deltaE2000'||new Set(trials.map(t=>t.imageId)).size!==2||trials.some(t=>!t.imageId||!Number.isFinite(t.baselineValue)||t.baselineValue<=0||!Number.isFinite(t.metricValue)||t.metricValue<0))return 'untested';
- return trials.every(t=>t.metricValue<=t.baselineValue*(1-c.pass.value)+1e-12)?'pass':'fail';
+ if(trials.some(t=>!Number.isFinite(t.seconds)||t.seconds<0||!c.methods.includes(t.method)||typeof t.autoAvailable!=='boolean'||typeof t.blind!=='boolean'||!Number.isInteger(t.adjustments)))return 'untested';
+ return trials.every(t=>t.blind&&t.seconds<=c.maxSeconds&&t.adjustments===1&&t.autoAvailable===(t.method==='auto')&&t.metricValue<=t.baselineValue*(1-c.pass.value)+1e-12)?'pass':'fail';
 }
 export function getVerdict({mentionCount:m,availableSurfaces:n,trials,criterion,exception=false}){
  if(!Number.isInteger(n)||n<4||n>6||!Number.isInteger(m)||m<0||m>n)return null;
  const state=outcome(trials,criterion);
  const label={pass:'통과',fail:'미통과',unsupported:'기능 없음',untested:'미시험'}[state];
- const make=(code,text)=>({code,text,state,label});
+ const make=(code,text)=>({code,text,state,label,methods:trials.filter(t=>t.method).map(t=>t.method==='auto'?'자동':'수동')});
  if(!m){
   if(state==='pass')return make('OUTSIDE',exception?'이 질문에서 AI가 언급하지 않은 후보':'이번 주 추천 밖');
   if(!exception)return null;
@@ -54,11 +55,11 @@ export function similar(a,b,c){
  return Number.isFinite(c.similarWithin)&&Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=c.similarWithin+1e-12?'비슷함':null;
 }
 export function choose(week,taskId,rows,c){
- const pool=rows.filter(r=>r.hasOutput&&Number.isInteger(r.mentionCount)&&r.availableSurfaces>=4&&r.mentionCount>=0&&r.mentionCount<=r.availableSurfaces&&Number.isFinite(r.mean));
+ const pool=rows.filter(r=>r.hasOutput&&Number.isInteger(r.mentionCount)&&r.availableSurfaces>=4&&r.mentionCount>=0&&r.mentionCount<=r.availableSurfaces&&(c.ranking===false||Number.isFinite(r.mean)));
  if(!week||pool.length<2)return [];
  const popular=(a,b)=>b.mentionCount-a.mentionCount||((a.rank??Infinity)-(b.rank??Infinity))||a.id.localeCompare(b.id);
  const picks=[pool.sort(popular).shift()];
- pool.sort((a,b)=>(c.direction==='lower'?a.mean-b.mean:b.mean-a.mean)||popular(a,b));
+ if(c.ranking!==false)pool.sort((a,b)=>(c.direction==='lower'?a.mean-b.mean:b.mean-a.mean)||popular(a,b));
  picks.push(pool.shift());
  if(pool.length)picks.push(pool.sort(popular).shift());
  let seed=2166136261;

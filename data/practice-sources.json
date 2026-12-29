@@ -1,0 +1,57 @@
+[
+  {
+    "id": "P01",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0030_20151214_101221_477/final.jpg",
+    "sha256": "32f2cc769b1b3d2f06bf235ab15597b7b649a32f98e5f04ee7abfdba915ad438"
+  },
+  {
+    "id": "P02",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0043_20160917_113940_016/final.jpg",
+    "sha256": "aed95b9f1a5ac97a97e9b7e16302136be34a9e2b2e47990f1a21158276f7c2c3"
+  },
+  {
+    "id": "P03",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0382_20150912_125455_388/final.jpg",
+    "sha256": "eaaf578b8a4a1a9ada1cfd0ed43d97f096865a6acc9957dc798e6e821cc4f66e"
+  },
+  {
+    "id": "P04",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0919_20150906_130312_427/final.jpg",
+    "sha256": "f0fce85c965e4e9fc5a47070871d26a468ce1f98f48254b14656464272a1dfc4"
+  },
+  {
+    "id": "P05",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0919_20150910_144305_624/final.jpg",
+    "sha256": "e0bb8a18fdb62e299e3f4948557369db100a4ce1a783d29abcdfadaa5dc6b482"
+  },
+  {
+    "id": "P06",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/5a9e_20141005_140124_873/final.jpg",
+    "sha256": "80d16c9365989f4d676afd8206950d0735d86af595edd02061d693c1cad09e4f"
+  },
+  {
+    "id": "P07",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0006_20160722_115157_431/final.jpg",
+    "sha256": "3a7d910a2e4dc3056804cb2d4ad3bd17aaf94865910f9993d8dcb259e85355e8"
+  },
+  {
+    "id": "P08",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0006_20160727_200154_366/final.jpg",
+    "sha256": "b115870ca7b9b9607c1b5266fea4e3f29e3cceefb9ed6833cd48bfa2ddee8137"
+  },
+  {
+    "id": "P09",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0155_20160923_180141_698/final.jpg",
+    "sha256": "ebf5553af0169e736745b7654e9c1e0a1e6a713dccd80945a3cae9914c09459d"
+  },
+  {
+    "id": "P10",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/0543_20150918_143723_450/final.jpg",
+    "sha256": "4ebffd4893bbbdac03a2d3a6166dce6138df6fdbe187913351dad504a20d6508"
+  },
+  {
+    "id": "PD01",
+    "url": "https://storage.googleapis.com/hdrplusdata/20171106_subset/results_20171023/6G7M_20150321_151956_104/final.jpg",
+    "sha256": "0dd838c9061607265713d99642326eefabe7fbd42a2172c18aa3e0b3201ff3da"
+  }
+]

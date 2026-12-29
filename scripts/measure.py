@@ -147,5 +147,6 @@ if __name__=='__main__':
         result=batch(x['pairs'],x['seconds'],x['sameSettings'],c)
     else:
         from blind import score_pair
+        check(x['taskId']=='dark-photo','task')
         result=score_pair(x,c)
     print(json.dumps(result,allow_nan=False,indent=2))

@@ -7,8 +7,8 @@ import {readFileSync,mkdtempSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 const data=validate(JSON.parse(readFileSync('data/genrank/latest.json')));
 const [batch,dark]=tasks;
-const b={metric:'batch',images:10,maxSeconds:300},d={direction:'lower',metric:'deltaE2000',pass:{value:.3},similarWithin:1};
-const good={status:'done',completed:10,specOK:10,lightOK:10,seconds:300,sameSettings:true,taskId:batch.id,toolId:'photopea'};
+const b={metric:'batch',images:10,maxSeconds:300},d={direction:'lower',metric:'deltaE2000',pass:{value:.5},maxSeconds:300,methods:['auto','brightness','exposure'],similarWithin:1};
+const good={status:'done',completed:10,specOK:10,lightOK:10,clipOK:10,matchingOK:true,seconds:300,sameSettings:true,taskId:batch.id,toolId:'photopea'};
 const pass=[good],fail=[{...good,seconds:301}],unsupported=[{status:'unsupported'}],pending=[{status:'pending'}];
 const call=(m,trials,exception=false,n=6)=>v.getVerdict({mentionCount:m,availableSurfaces:n,trials,criterion:b,exception})?.code;
 test('complete verdict table',()=>{
@@ -19,13 +19,17 @@ test('complete verdict table',()=>{
  assert.equal(call(1,pass,false,4),'HIDDEN');
  assert.deepEqual([pass,fail,unsupported,pending].map(t=>call(0,t,true)),['OUTSIDE','OUTSIDE_FAIL','OUTSIDE_FAIL','HOLD']);
  assert.equal(v.getVerdict({mentionCount:0,availableSurfaces:6,trials:unsupported,criterion:b,exception:true}).label,'기능 없음');
- for(const x of [{seconds:null},{sameSettings:null},{seconds:-1}])assert.equal(v.outcome([{...good,...x}],b),'untested');
- for(const x of [{completed:9},{specOK:9},{lightOK:9},{sameSettings:false}])assert.equal(v.outcome([{...good,...x}],b),'fail');
+ for(const x of [{seconds:null},{sameSettings:null},{matchingOK:null},{seconds:-1}])assert.equal(v.outcome([{...good,...x}],b),'untested');
+ for(const x of [{completed:9},{specOK:9},{lightOK:9},{sameSettings:false},{clipOK:9},{matchingOK:false}])assert.equal(v.outcome([{...good,...x}],b),'fail');
 });
 test('two distinct dark images, baseline, missing and similarity',()=>{
- const a={status:'done',metricValue:7,baselineValue:10,imageId:'1'},z={...a,imageId:'2'};
+ const a={status:'done',metricValue:5,seconds:300,autoAvailable:true,adjustments:1,method:'auto',blind:true,baselineValue:10,imageId:'1'},z={...a,imageId:'2'};
  for(const x of [[a],[a,a],[a,{...z,status:'unknown'}],[a,{...z,imageId:''}],[a,{...z,baselineValue:null}],[a,{...z,metricValue:null}],[a,{...z,metricValue:-1}],unsupported.concat(pending)])assert.equal(v.outcome(x,d),'untested');
- assert.equal(v.outcome([a,z],d),'pass');assert.equal(v.outcome([a,{...z,metricValue:7.1}],d),'fail');
+ assert.equal(v.outcome([a,z],d),'pass');assert.equal(v.outcome([a,{...z,metricValue:5.01}],d),'fail');
+ for(const t of [{method:'unknown'},{seconds:null},{seconds:-1},{autoAvailable:null},{blind:null},{adjustments:null}])assert.equal(v.outcome([a,{...z,...t}],d),'untested');
+ for(const t of [{seconds:301},{blind:false},{adjustments:2},{method:'brightness'}])assert.equal(v.outcome([a,{...z,...t}],d),'fail');
+ const manual={...z,autoAvailable:false,method:'exposure'};
+ assert.deepEqual(v.getVerdict({mentionCount:3,availableSurfaces:6,criterion:d,trials:[a,manual]}).methods,['자동','수동']);
  assert.equal(v.outcome([a,z],{}),'untested');
  assert.equal(v.similar(2,2,b),null);assert.equal(v.similar(2,3,d),'비슷함');for(const a of [[1,3],[null,1],[1,null]])assert.equal(v.similar(...a,d),null);
 });
@@ -49,7 +53,7 @@ test('choice ties, direction, order and insufficient data',()=>{
  const pool=[4,4,2,1,0].map((m,i)=>({id:String(i),rank:i?i:null,hasOutput:true,availableSurfaces:6,mentionCount:m,mean:5-i}));
  const pick=(p,c=d)=>v.choose('week','task',p,c);
  assert.deepEqual(pick(pool).map(r=>r.id).sort(),['0','1','4']);assert.deepEqual(pick(pool),pick([...pool].reverse()));
- assert.equal(pick(pool.slice(0,2)).length,2);assert.equal(pick(pool.slice(0,1)).length,0);
+ pick(pool,{ranking:false});assert.equal(pick(pool.slice(0,2)).length,2);assert.equal(pick(pool.slice(0,1)).length,0);
  assert.equal(v.choose(null,'t',pool,d).length,0);
  for(const t of [{hasOutput:false},{availableSurfaces:3},{mentionCount:null},{mentionCount:-1},{mentionCount:7},{mean:null}])assert.equal(pick(pool.map(x=>({...x,...t}))).length,0);
  pick(pool.map(x=>({...x,rank:null,mean:2})),{direction:'higher'});pick(pool,{direction:'higher'});pick(pool.map(x=>({...x,rank:1,mean:3})));
