@@ -2,7 +2,7 @@ name: P0 question check
 on:
   push:
     branches: [v3]
-    paths: ['scripts/p0-questions.mjs']
+    paths: ['scripts/p0-related.mjs']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,6 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: node scripts/p0-questions.mjs
+      - run: node scripts/p0-related.mjs
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
