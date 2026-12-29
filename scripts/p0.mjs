@@ -2,6 +2,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import {categoryCandidates} from './p0-category.mjs';
 const key=process.env.GENRANK_API_KEY;
 if(!key)throw Error('missing credential');
 let calls=0,week,dir;
@@ -59,5 +60,19 @@ async function audit(){
   if(all.length>=q.total){assert.equal(new Set(all).size,q.total);break}
  }while(true);
  emit('end',[calls,all.length,id]);
+ const eligible=new Set(['gimp-2','photopea-2','photoscape-x-2','스냅시드','캔바-canva']);
+ const fallback=categoryCandidates(matrix,week,eligible);
+ emit('fallback',fallback);
+ assert.equal(categoryCandidates(null,week,eligible).candidates.length,0);
+ assert.equal(categoryCandidates({...matrix,rows:[]},week,eligible).candidates.length,0);
+ for(const s of all){
+  assert(/^[a-z0-9-]+$/.test(s));
+  const y=s===slug?x:await get('questions/'+s+'/results',{week});
+  assert(y.week_start===week&&y.question.slug===s);
+  const ok=y.responses.filter(r=>r.status==='ok');
+  const groups=ok.map(r=>new Set(r.entities.map(t=>t.slug)));
+  emit('observed',[s,ok.length,[...eligible].map(k=>groups.filter(g=>g.has(k)).length),[...new Set(groups.flatMap(g=>[...g]))].length]);
+ }
+ emit('finish',calls);
 }
 audit().catch(e=>{emit('error',[calls,e.name,e.stack?.match(/p0\.mjs:\d+/)?.[0]??null]);process.exitCode=1});
