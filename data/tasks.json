@@ -1,0 +1,30 @@
+[
+  {
+    "id": "batch-resize",
+    "title": "여러 장 줄이기·보정",
+    "prompt": "사진 10장의 크기와 밝기를 한 번에 바꿀 수 있나요?",
+    "questionSlugs": [
+      "creative-photo-best-general-3"
+    ],
+    "mappingApproved": true,
+    "mappingReason": "Q5 일괄 크기 조정과 보정에 직접 대응"
+  },
+  {
+    "id": "dark-photo",
+    "title": "어두운 사진 살리기",
+    "prompt": "어두운 사진을 가장 잘 살린 결과는?",
+    "questionSlugs": [
+      "free-photo-editing-programs-ko"
+    ],
+    "mappingApproved": true,
+    "mappingReason": "무료 편집 질문에서 추천된 도구를 이 과제로 시험"
+  },
+  {
+    "id": "remove-background",
+    "title": "배경 제거",
+    "prompt": "배경이 가장 잘 분리된 결과는?",
+    "questionSlugs": [],
+    "mappingApproved": false,
+    "mappingReason": "직접 질문 미확인"
+  }
+]

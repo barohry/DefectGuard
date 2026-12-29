@@ -1,6 +1,8 @@
 # 결과 먼저 · P0 질문 연결 승인표
 
-**판정 보류** · 승인 질문 0개 / 최소 3개. 모든 과제의 mappingApproved는 false, 승인 시각은 null이다. 아래는 검토안이며 배포되지 않는다.
+**2026-12-29 수정 승인** · Q5는 batch-resize 전용, Q3는 dark-photo 후보군 전용. Q2는 참고만 한다. 직접 질문 1개와 후보군 1개 조건을 충족했다. [최종 결정](P0_DECISION.md)과 [AI별 전체 표](P0_MATRIX.md)를 우선한다. 시험 도구는 승인 대기 중이다.
+
+## 변경 전 초안 · 아래 승인표와 요청은 효력 없음
 
 출처: [GenRank.com](https://www.genrank.com/ko-kr/q/free-photo-editing-programs-ko) · 측정 주 2026-12-27 · 한국 전국 · 방법론 7.3  
 순위는 AI 답변에 언급된 정도이며 품질 순위가 아닙니다.
