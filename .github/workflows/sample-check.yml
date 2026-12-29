@@ -1,0 +1,46 @@
+name: Review Google sample sources
+on:
+  push:
+    branches: [v3]
+    paths: ['.github/workflows/sample-check.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: python -m pip install Pillow numpy
+      - run: |
+          python - <<'PY'
+          import base64,io,json,urllib.request as u,concurrent.futures as cf,hashlib
+          import numpy as np
+          from PIL import Image,ImageOps,ImageDraw
+          root='https://storage.googleapis.com/hdrplusdata/'
+          p='20171106_subset/results/'
+          url='https://storage.googleapis.com/storage/v1/b/hdrplusdata/o?prefix='+p+'&delimiter=/&fields=prefixes'
+          paths=[x+'final.jpg' for x in json.load(u.urlopen(url))['prefixes']]
+          print('Google HDR+ Hasinoff et al. 2016 CC BY-SA 4.0 https://hdrplusdata.org/dataset.html thumbnails only',len(paths))
+          canvas=Image.new('RGB',(960,((len(paths)+9)//10)*82))
+          def examine(k):
+              try:
+                  a=u.urlopen(root+paths[k],timeout=20).read()
+                  im=Image.open(io.BytesIO(a))
+                  size=im.size
+                  im.draft('RGB',(200,200))
+                  im=ImageOps.exif_transpose(im).convert('RGB')
+                  data=np.asarray(im)
+                  f=float(np.mean(np.min(data,axis=2)>=249))
+                  im.thumbnail((94,66))
+                  return [k,paths[k],size,im.width>im.height,round(f,5),hashlib.sha256(a).hexdigest()],im
+              except Exception as e: print('skip',k,str(e)[:60])
+          with cf.ThreadPoolExecutor(5) as ex:
+              for item in ex.map(examine,range(len(paths))):
+                  if item:
+                      info,im=item;k=info[0]
+                      print('SRC',json.dumps(info))
+                      x=k%10*96;y=k//10*82;canvas.paste(im,(x,y));ImageDraw.Draw(canvas).text((x,y+66),str(k))
+          buf=io.BytesIO();canvas.save(buf,'JPEG',quality=65)
+          s=base64.b64encode(buf.getvalue()).decode()
+          for i in range(0,len(s),3000):print('SHEET',s[i:i+3000])
+          PY
