@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "lockedAt": null,
   "tasks": {
     "batch-resize": {
@@ -19,19 +19,38 @@
       "maxSeconds": 300,
       "direction": "lower",
       "selectionMetric": "seconds",
-      "similarWithin": null
+      "similarWithin": null,
+      "maxDeltaL": 15,
+      "whiteRGBMin": 250,
+      "maxWhiteIncreasePP": 5,
+      "matching": "unique NFC casefold filename stems, same set",
+      "practice": "separate images only"
     },
     "dark-photo": {
       "metric": "deltaE2000",
       "images": 2,
-      "direction": "lower",
       "pass": {
         "type": "relativeImprovement",
-        "value": 0.3
+        "value": 0.5
       },
-      "similarWithin": 1,
+      "similarWithin": null,
       "reference": "sRGB D65 pixel mean",
-      "inputExposureEV": -2
+      "exposureRange": [
+        -2.5,
+        -1.5
+      ],
+      "transfer": "sRGB inverse transfer, linear RGB times 2^EV, sRGB forward transfer, nearest 8-bit",
+      "commitment": "SHA-256 of JSON array [id,evMicros,nonceHex] compact UTF-8; reveal after 10 verified records",
+      "maxSeconds": 300,
+      "methods": [
+        "auto",
+        "exposure",
+        "brightness"
+      ],
+      "autoOnceIfAvailable": true,
+      "referenceHidden": true,
+      "ranking": false
     }
-  }
+  },
+  "order": "independent random permutation per task, one practice run separate from main"
 }

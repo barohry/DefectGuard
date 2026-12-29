@@ -1,5 +1,5 @@
 """Offline measurement only. The CLI requires an approved criteria file and its digest."""
-import json, hashlib, math, io, argparse
+import json, hashlib, math, io, argparse, unicodedata
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageCms, ImageOps
@@ -67,19 +67,31 @@ def mean_metric(a,b,brightness=False):
         total+=np.sum(y-x if brightness else de00(x,y))
     return float(total/(a.width*a.height))
 
+def stem(path):
+    return unicodedata.normalize('NFC',Path(path).stem).casefold()
+
+def light_pass(delta,white_pp,c):
+    return c['minDeltaL']<=delta<=c['maxDeltaL'] and white_pp<=c['maxWhiteIncreasePP']
+
+def white_count(im,c):
+    return int(np.all(np.asarray(im)>=c['whiteRGBMin'],axis=-1).sum())
+
 def batch(items,seconds,same,c):
     check(len(items)==c['images'] and type(same) is bool,'invalid manifest')
     check(type(seconds) in (float,int) and math.isfinite(seconds) and seconds>=0,'seconds')
     ins=[Path(a).resolve() for a,_ in items]
     outs=[Path(b).resolve() for _,b in items if b]
     check(len(set(ins))==len(ins) and len(set(outs))==len(outs) and not set(ins)&set(outs),'duplicate or overwritten path')
+    check(len({stem(a) for a in ins})==len(ins),'duplicate input filename')
+    check(len({stem(a) for a in outs})==len(outs),'duplicate output filename')
+    check(all(not dst or stem(src)==stem(dst) for src,dst in items),'mismatched filename')
     landscape=0
     rows=[]
     for src,dst in items:
         a=rgb(src,True)
         check(max(a.size)>=c['minLong'] and a.width!=a.height,'source geometry')
         landscape+=a.width>a.height
-        if not dst:
+        if not dst or not Path(dst).is_file():
             rows.append(dict(spec=False,deltaL=None,reason='missing'))
             continue
         b=rgb(dst)
@@ -88,22 +100,31 @@ def batch(items,seconds,same,c):
             (a.width>a.height)==(b.width>b.height) and
             abs(short-long*min(a.size)/max(a.size))<=c['shortTolerancePx'])
         # Only the reference is resized. Never repair a submitted output.
-        delta=mean_metric(a.resize(b.size,Image.Resampling.LANCZOS),b,True) if ok else None
-        rows.append(dict(spec=ok,deltaL=delta,reason=None if ok else 'size/aspect/orientation'))
+        delta=white=None
+        if ok:
+            ref=a.resize(b.size,Image.Resampling.LANCZOS)
+            delta=mean_metric(ref,b,True)
+            white=100*(white_count(b,c)-white_count(ref,c))/(long*short)
+        rows.append(dict(spec=ok,whiteIncreasePP=white,deltaL=delta,reason=None if ok else 'size/aspect/orientation'))
     check(landscape==c['landscape'] and len(items)-landscape==c['portrait'],'source orientation mix')
-    light=sum(r['deltaL'] is not None and r['deltaL']>=c['minDeltaL'] for r in rows)
+    light=sum(r['deltaL'] is not None and light_pass(r['deltaL'],r['whiteIncreasePP'],c) for r in rows)
+    clipping=sum(r['spec'] and r['whiteIncreasePP']<=c['maxWhiteIncreasePP'] for r in rows)
     spec=sum(r['spec'] for r in rows)
-    return dict(status='done',completed=len(outs),specOK=spec,lightOK=light,seconds=seconds,
+    return dict(status='done',completed=sum(r['reason']!='missing' for r in rows),matchingOK=True,clipOK=clipping,specOK=spec,lightOK=light,seconds=seconds,
                 sameSettings=same,rows=rows,passed=light==spec==c['images'] and seconds<=c['maxSeconds'] and same)
 
-def dark(reference,source,output,c):
+def dark(reference,source,output,c,*,seconds,method,autoAvailable,adjustments,blind):
+    check(type(seconds) in (int,float) and math.isfinite(seconds) and seconds>=0,'seconds')
+    check(type(autoAvailable) is bool and type(blind) is bool and type(adjustments) is int and method in c['methods'],'protocol')
+    protocol=blind and adjustments==1 and (method=='auto')==autoAvailable and seconds<=c['maxSeconds']
     a,b,z=map(rgb,[reference,source,output])
     check(a.size==b.size==z.size,'dimensions differ')
     base=mean_metric(a,b)
     check(base>0,'zero baseline')
     result=mean_metric(a,z)
     return dict(status='done',metricValue=result,baselineValue=base,
-                passed=result<=base*(1-c['pass']['value'])+1e-12)
+                seconds=seconds,method=method,autoAvailable=autoAvailable,adjustments=adjustments,blind=blind,
+                passed=protocol and result<=base*(1-c['pass']['value'])+1e-12)
 
 def locked(p,digest):
     from datetime import datetime
@@ -125,6 +146,6 @@ if __name__=='__main__':
     if x['taskId']=='batch-resize':
         result=batch(x['pairs'],x['seconds'],x['sameSettings'],c)
     else:
-        check(len(x['pairs'])==2 and len({Path(r[0]).resolve() for r in x['pairs']})==2,'two references required')
-        result=[dict(imageId=str(i+1),**dark(*r,c)) for i,r in enumerate(x['pairs'])]
+        from blind import score_pair
+        result=score_pair(x,c)
     print(json.dumps(result,allow_nan=False,indent=2))

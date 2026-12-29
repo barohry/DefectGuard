@@ -19,7 +19,16 @@ jobs:
           root='https://storage.googleapis.com/hdrplusdata/'
           p='20171106_subset/results/'
           url='https://storage.googleapis.com/storage/v1/b/hdrplusdata/o?prefix='+p+'&delimiter=/&fields=prefixes'
-          paths=[x+'final.jpg' for x in json.load(u.urlopen(url))['prefixes']]
+          url='https://storage.googleapis.com/storage/v1/b/hdrplusdata/o?prefix=20171106_subset/&fields=items(name),nextPageToken&maxResults=1000'
+          paths=[];page=url
+          while page:
+              j=json.load(u.urlopen(page)); fs=[a['name'] for a in j.get('items',[])]
+              print('first',fs[:1])
+              paths.extend(x for x in fs if x.endswith('/final.jpg'))
+              page=url+'&pageToken='+j['nextPageToken'] if 'nextPageToken' in j else None
+          print('found',len(paths),paths[:2])
+          paths=list({x.split('/')[-2]:x for x in paths}.values())[:153]
+          assert paths
           print('Google HDR+ Hasinoff et al. 2016 CC BY-SA 4.0 https://hdrplusdata.org/dataset.html thumbnails only',len(paths))
           canvas=Image.new('RGB',(960,((len(paths)+9)//10)*82))
           def examine(k):
