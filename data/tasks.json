@@ -7,7 +7,18 @@
       "creative-photo-best-general-3"
     ],
     "mappingApproved": true,
-    "mappingReason": "Q5 일괄 크기 조정과 보정에 직접 대응"
+    "mappingReason": "Q5 일괄 크기 조정과 보정에 직접 대응",
+    "trialTools": [
+      "photoscape-x",
+      "xnconvert",
+      "faststone",
+      "alsee",
+      "photopea"
+    ],
+    "displayOnly": {
+      "lightroom": "판정 보류: 유료 전환 조건으로 미시험",
+      "darktable": "언급 0곳, 미시험"
+    }
   },
   {
     "id": "dark-photo",
@@ -17,14 +28,13 @@
       "free-photo-editing-programs-ko"
     ],
     "mappingApproved": true,
-    "mappingReason": "무료 편집 질문에서 추천된 도구를 이 과제로 시험"
-  },
-  {
-    "id": "remove-background",
-    "title": "배경 제거",
-    "prompt": "배경이 가장 잘 분리된 결과는?",
-    "questionSlugs": [],
-    "mappingApproved": false,
-    "mappingReason": "직접 질문 미확인"
+    "mappingReason": "무료 편집 질문에서 추천된 도구를 이 과제로 시험",
+    "trialTools": [
+      "gimp",
+      "photopea",
+      "canva",
+      "photoscape-x",
+      "darktable"
+    ]
   }
 ]

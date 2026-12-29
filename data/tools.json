@@ -1,0 +1,94 @@
+[
+  {
+    "id": "photoscape-x",
+    "slug": "photoscape-x-2",
+    "name": "PhotoScape X",
+    "site": "https://x.photoscape.org/",
+    "aliases": [
+      "PhotoScape X",
+      "포토스케이프 X"
+    ]
+  },
+  {
+    "id": "xnconvert",
+    "slug": "xnconvert",
+    "name": "XnConvert",
+    "site": "https://www.xnview.com/en/xnconvert/",
+    "aliases": [
+      "XnConvert"
+    ]
+  },
+  {
+    "id": "faststone",
+    "slug": "faststone-photo-resizer",
+    "name": "FastStone Photo Resizer",
+    "site": "https://www.faststone.org/FSResizerDetail.htm",
+    "aliases": [
+      "FastStone Photo Resizer"
+    ]
+  },
+  {
+    "id": "alsee",
+    "slug": "알씨",
+    "name": "알씨",
+    "site": "https://altools.co.kr/",
+    "aliases": [
+      "알씨",
+      "ALSee"
+    ]
+  },
+  {
+    "id": "photopea",
+    "slug": "photopea-2",
+    "name": "Photopea",
+    "site": "https://www.photopea.com/",
+    "aliases": [
+      "Photopea",
+      "포토피아",
+      "포토피어",
+      "포토페아",
+      "포토피에이",
+      "포토피"
+    ]
+  },
+  {
+    "id": "lightroom",
+    "slug": "라이트룸",
+    "name": "Lightroom",
+    "site": "https://www.adobe.com/products/photoshop-lightroom.html",
+    "aliases": [
+      "Lightroom",
+      "라이트룸"
+    ]
+  },
+  {
+    "id": "darktable",
+    "slug": "darktable-2",
+    "name": "Darktable",
+    "site": "https://www.darktable.org/",
+    "aliases": [
+      "Darktable",
+      "다크테이블"
+    ]
+  },
+  {
+    "id": "gimp",
+    "slug": "gimp-2",
+    "name": "GIMP",
+    "site": "https://www.gimp.org/",
+    "aliases": [
+      "GIMP",
+      "김프"
+    ]
+  },
+  {
+    "id": "canva",
+    "slug": "캔바-canva",
+    "name": "Canva",
+    "site": "https://www.canva.com/",
+    "aliases": [
+      "Canva",
+      "캔바"
+    ]
+  }
+]
