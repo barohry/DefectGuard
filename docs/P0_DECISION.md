@@ -1,5 +1,7 @@
 # P0 수정 승인과 시험 도구 검토 · 2026-12-29
 
+**후속 결정** · 아래 제안은 초기 기록이다. 과제별 최종 도구는 [승인 목록](../data/tasks.json)을 따르며, [시험 안내](TRIAL_GUIDE.md)의 측정 기준은 고정 전이다. 배경 제거는 제외했다.
+
 출처: [GenRank.com](https://www.genrank.com/ko-kr/q/creative-photo-best-general-3) · 측정 주 2026-12-27  
 순위는 AI 답변에 언급된 정도이며 품질 순위가 아닙니다.
 

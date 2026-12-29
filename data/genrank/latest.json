@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "week": "2026-12-27",
+  "methodologyVersion": "7.3",
+  "fetchedAt": "2026-12-29T02:05:07.168Z",
+  "questions": [
+    {
+      "slug": "creative-photo-best-general-3",
+      "text": "사진 여러 장 한 번에 크기 줄이고 보정하는 프로그램 추천해 줘",
+      "sourceUrl": "https://www.genrank.com/ko-kr/q/creative-photo-best-general-3",
+      "surfaces": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "status": "ok",
+          "toolIds": [
+            "alsee",
+            "faststone",
+            "lightroom",
+            "xnconvert"
+          ]
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "status": "ok",
+          "toolIds": [
+            "alsee",
+            "lightroom",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "status": "ok",
+          "toolIds": [
+            "faststone",
+            "xnconvert"
+          ]
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "status": "ok",
+          "toolIds": [
+            "lightroom",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "status": "ok",
+          "toolIds": [
+            "lightroom",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "status": "ok",
+          "toolIds": [
+            "canva",
+            "gimp",
+            "photoscape-x"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "free-photo-editing-programs-ko",
+      "text": "무료로 쓰기 좋은 사진 편집 프로그램은?",
+      "sourceUrl": "https://www.genrank.com/ko-kr/q/free-photo-editing-programs-ko",
+      "surfaces": [
+        {
+          "id": "anthropic/claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "status": "ok",
+          "toolIds": [
+            "canva",
+            "darktable",
+            "gimp",
+            "photopea",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "google/gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "status": "ok",
+          "toolIds": [
+            "canva",
+            "darktable",
+            "gimp",
+            "photopea",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "openai/gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "status": "ok",
+          "toolIds": [
+            "darktable",
+            "gimp",
+            "photopea"
+          ]
+        },
+        {
+          "id": "serpapi/google-ai-overview",
+          "name": "Google AI Overviews",
+          "status": "ok",
+          "toolIds": [
+            "canva",
+            "darktable",
+            "gimp",
+            "photopea"
+          ]
+        },
+        {
+          "id": "serpapi/naver-ai-mode",
+          "name": "Naver AI Tab",
+          "status": "ok",
+          "toolIds": [
+            "gimp",
+            "photopea",
+            "photoscape-x"
+          ]
+        },
+        {
+          "id": "serpapi/naver-ai-overview",
+          "name": "Naver AI Briefing",
+          "status": "ok",
+          "toolIds": [
+            "canva",
+            "gimp",
+            "photopea",
+            "photoscape-x"
+          ]
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "photoscape-x",
+      "rank": 8,
+      "previousRank": 7,
+      "sourceUrl": null
+    },
+    {
+      "id": "xnconvert",
+      "rank": 18,
+      "previousRank": 18,
+      "sourceUrl": null
+    },
+    {
+      "id": "faststone",
+      "rank": 29,
+      "previousRank": 30,
+      "sourceUrl": null
+    },
+    {
+      "id": "alsee",
+      "rank": 35,
+      "previousRank": 41,
+      "sourceUrl": null
+    },
+    {
+      "id": "photopea",
+      "rank": 7,
+      "previousRank": 8,
+      "sourceUrl": null
+    },
+    {
+      "id": "lightroom",
+      "rank": 4,
+      "previousRank": 4,
+      "sourceUrl": null
+    },
+    {
+      "id": "darktable",
+      "rank": 13,
+      "previousRank": 16,
+      "sourceUrl": null
+    },
+    {
+      "id": "gimp",
+      "rank": 3,
+      "previousRank": 2,
+      "sourceUrl": null
+    },
+    {
+      "id": "canva",
+      "rank": 10,
+      "previousRank": 12,
+      "sourceUrl": null
+    }
+  ]
+}

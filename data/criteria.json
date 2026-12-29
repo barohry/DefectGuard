@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "lockedAt": null,
+  "tasks": {
+    "batch-resize": {
+      "metric": "batch",
+      "images": 10,
+      "landscape": 6,
+      "portrait": 4,
+      "format": "JPEG",
+      "minLong": 3000,
+      "target": 1600,
+      "tolerance": 1,
+      "shortTolerancePx": 1,
+      "baseline": "sRGB Pillow LANCZOS to submitted dimensions",
+      "minDeltaL": 3,
+      "sameSettings": true,
+      "practiceRuns": 1,
+      "maxSeconds": 300,
+      "direction": "lower",
+      "selectionMetric": "seconds",
+      "similarWithin": null
+    },
+    "dark-photo": {
+      "metric": "deltaE2000",
+      "images": 2,
+      "direction": "lower",
+      "pass": {
+        "type": "relativeImprovement",
+        "value": 0.3
+      },
+      "similarWithin": 1,
+      "reference": "sRGB D65 pixel mean",
+      "inputExposureEV": -2
+    }
+  }
+}

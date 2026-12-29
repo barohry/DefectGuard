@@ -77,7 +77,7 @@ export async function collect(get){
   const slug=task.questionSlugs[0],x=await get('questions/'+slug+'/results',{week:w});
   if(w===week)assert(x.methodology_version===rank.methodology_version);
   const q=question(x,w,slug,checks);
-  if(w===week)questions.push(q);
+  if(w===week){assert(q.surfaces.some(s=>s.status==='ok'));questions.push(q)}
  }
  const snapshot=validate({schemaVersion:1,week,methodologyVersion:rank.methodology_version,fetchedAt:new Date().toISOString(),questions,tools:tools.map(({id,slug})=>{
   const r=rank.rankings.find(t=>t.slug===slug);
