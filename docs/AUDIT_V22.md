@@ -4,6 +4,8 @@
 
 ## 실행 구조
 
+v3의 첫 변경은 이 문서 하나다. P0 임시 실행에서 기준 커밋에 v2.2.0 태그를 생성한 후 GitHub에서 같은 SHA를 확인했다. 임시 실행 정의는 두 차례 확인 후 제거한다. 상시 워크플로에는 변경이 없다. [질문 검토표](MAPPING_REVIEW.md)에 API 대조와 호출 잔여량을 기록했다.
+
 - 프레임워크 없이 Node ES 모듈과 브라우저 JS, CSS를 쓴다. package.json에 런타임 의존성이 없다. app.mjs, render.mjs, engine.mjs, ranks.mjs가 화면·선택·순위, reliability.mjs와 verify.mjs가 검증을 담당한다.
 - node build.mjs가 단일 HTML과 public을 생성한다. static.mjs가 public에서 프로젝트 경로, canonical, 링크, 자산과 사이트맵을 검사한다. 루트와 도구 10종이 기존 11개 경로다. docs에도 정적 사본이 있다. 배포 대상은 별도 _site이므로 감사 문서와 비공개 캐시를 복사하지 않는다.
 - npm test는 빌드 일치, 선택기, 순위, Worker, 근거, 진단, 주간판, 신뢰구간, 신뢰성, CSV와 로트 검사를 실행한다. npm run test:browser는 Playwright 기반 브라우저·정적판·검증 UI 시험이다. test-age.cjs는 주간판 경과 시간을 따로 시험한다. 브라우저 시험은 현행 주간 CI에 없다.
