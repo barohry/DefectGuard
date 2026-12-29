@@ -1,0 +1,37 @@
+name: P0 review
+on:
+  push:
+    branches: [v3]
+    paths: ['scripts/p0.mjs', '.github/workflows/p0-review.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node scripts/p0.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - name: Preserve v2.2.0 only if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=5429597dbe3168b96d3706236031efd5b69b95d0
+          if ! gh api repos/barohry/DefectGuard/git/ref/tags/v2.2.0 --silent 2>/dev/null; then
+            gh api -X POST repos/barohry/DefectGuard/git/refs -f ref=refs/tags/v2.2.0 -f sha="$sha" --silent
+          fi
+          test "$(gh api repos/barohry/DefectGuard/commits/v2.2.0 --jq .sha)" = "$sha"

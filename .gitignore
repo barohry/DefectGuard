@@ -1,4 +1,5 @@
 .env*
+/data/genrank/raw/
 .dev.vars*
 .wrangler/
 node_modules/
